@@ -97,15 +97,75 @@ export const KNOWLEDGE: Knowledge = {
 			"id": "kr-ai-basic-act",
 			"market": "KR",
 			"stage": "trust",
-			"date": "2024-12 通过",
-			"brand": "（法规）",
-			"title": "韩国《人工智能基本法》",
-			"summary": "2024 年 12 月通过，要求开发和部署生成式 AI 的企业承担安全和透明义务（含风险评估、生成内容标识等）。",
-			"lesson": "面向韩国的 AI 产品宣发，要说明 AI 生成内容如何标识。",
+			"date": "2024-12 通过 / 2026-01-22 施行",
+			"brand": "（法规 · 韩国科学技术信息通信部 MSIT）",
+			"title": "韩国《人工智能基本法》及透明度指南正式施行",
+			"summary": "2024 年 12 月国会通过、2026 年 1 月 22 日正式施行，覆盖面向韩国用户的境内外生成式 AI 服务提供方，要求对 AI 生成内容履行透明披露与标识义务，并配套 MSIT 透明度指南。",
+			"lesson": "面向韩国的 AI 产品落地页与宣发材料，需主动写明 AI 生成内容的标识与披露方式。",
 			"sources": [
-				"https://en.wikipedia.org/wiki/Regulation_of_artificial_intelligence"
+				"https://www.msit.go.kr/eng/bbs/view.do?sCode=eng&mId=4&bbsSeqNo=42&nttSeqNo=1214",
+				"https://www.msit.go.kr/eng/bbs/view.do?sCode=eng&mId=4&bbsSeqNo=42&nttSeqNo=1215"
 			],
-			"verified": "partial"
+			"verified": true
+		},
+		{
+			"id": "kr-suneung-day-restraint",
+			"market": "KR",
+			"stage": "timing",
+			"date": "每年 11 月第三个星期四",
+			"brand": "韩国全国高考日（수능 / Suneung）",
+			"title": "高考日全国停飞航班、推迟股市开盘并严格控噪",
+			"summary": "每年 11 月第三个星期四为韩国大学修学能力试验（Suneung）日，全国逾 50 万名考生赴考。政府会在英语听力时段临时禁飞航班、推迟金融市场与部分机构上班时间，社会舆论对当天喧闹或不当营销极为敏感。",
+			"lesson": "避开高考当天发布重磅宣发或高音量促销；面向年轻人群的营销通常安排在考后进行。",
+			"sources": [
+				"https://www.koreaherald.com/article/10613792",
+				"https://www.cnn.com/2025/11/13/asia/south-korea-exam-flights-intl-hnk"
+			],
+			"verified": true
+		},
+		{
+			"id": "kr-sewol-memorial-restraint",
+			"market": "KR",
+			"stage": "timing",
+			"date": "每年 4 月 16 日 / 6 月 6 日",
+			"brand": "韩国全国哀悼与纪念日（世越号 / 显忠日）",
+			"title": "世越号纪念日（4-16）与显忠日（6-6）保持克制基调",
+			"summary": "2014 年 4 月 16 日世越号沉船事故造成 304 人遇难或失踪，每年 4 月 16 日韩国官方与民间举行追悼活动； 6 月 6 日为韩国法定显忠日（Memorial Day）。这两个时间窗口前后采用轻浮、狂欢式营销极易引发负面舆论。",
+			"lesson": "4 月 16 日与 6 月 6 日前后应避免派对、狂欢类广告调性，重要宣发宜提前或顺延。",
+			"sources": [
+				"https://www.koreaherald.com/article/10464687",
+				"https://www.koreaherald.com/article/1646114"
+			],
+			"verified": true
+		},
+		{
+			"id": "kr-rising-sun-backlash",
+			"market": "KR",
+			"stage": "creative",
+			"date": "持续敏感红线",
+			"brand": "历史符号与领土标注争议",
+			"title": "旭日旗放射图案与独岛/东海标注在韩国属高压红线",
+			"summary": "放射状旭日旗图案在韩国社会被普遍视为日本军国主义象征，相关国际赛事、品牌设计或商品一旦出现类似意象，以及地图未采用韩国惯用的“독도/동해”标注，往往迅速引发强烈抗议与抵制。",
+			"lesson": "面向韩国的主视觉应彻底规避放射状红白太阳纹样；非必要不在广告素材中放入争议海域地图。",
+			"sources": [
+				"https://www.theguardian.com/world/2019/oct/29/south-korea-compares-japans-rising-sun-flag-to-swastika-as-olympic-row-deepens",
+				"https://www.koreaherald.com/article/1800197"
+			],
+			"verified": true
+		},
+		{
+			"id": "kr-red-ink-name-taboo",
+			"market": "KR",
+			"stage": "creative",
+			"date": "传统习俗",
+			"brand": "韩国人名用色禁忌",
+			"title": "用红色书写在世者姓名被视为不祥禁忌",
+			"summary": "韩国传统上仅在户籍或悼念场景用红字记录逝者姓名，因此在欢迎牌、海报、卡片或宣传物料上用红色突出代言人、客户或合作方人名，会被许多韩国受众视为冒犯或不吉利。",
+			"lesson": "涉及代言人、讲师或真实用户姓名时，避免使用纯红字体排版，改用黑白或品牌主色。",
+			"sources": [
+				"https://www.koreaherald.com/article/2878065"
+			],
+			"verified": true
 		},
 		{
 			"id": "us-apple-crush-2024",
@@ -170,15 +230,31 @@ export const KNOWLEDGE: Knowledge = {
 			"id": "us-ftc-fake-reviews-2024",
 			"market": "US",
 			"stage": "claims",
-			"date": "2024-08",
-			"brand": "（法规）",
-			"title": "FTC 禁止 AI 生成的虚假评价",
-			"summary": "FTC 规则禁止营销方使用由生成式 AI 编造的用户评价或推荐语。",
-			"lesson": "落地页和应用商店素材里不要放 AI 编写的\"用户好评\"。",
+			"date": "2024-08-14 发布 / 2024-10-21 生效",
+			"brand": "（法规 · FTC 16 CFR Part 465）",
+			"title": "FTC 终审规则明确禁止 AI 生成的虚假评价与推荐语",
+			"summary": "美国联邦贸易委员会（FTC）于 2024 年 8 月发布终审规则（16 CFR Part 465，同年 10 月生效），明确禁止企业销售、购买或发布由 AI 生成或虚构人物撰写的消费者评价与推荐语，并可据此寻求民事罚款。",
+			"lesson": "落地页和应用商店素材里绝不能放 AI 编造的“示意好评”，须保留真实客户授权记录。",
 			"sources": [
-				"https://en.wikipedia.org/wiki/ChatGPT"
+				"https://www.ftc.gov/news-events/news/press-releases/2024/08/federal-trade-commission-announces-final-rule-banning-fake-reviews-testimonials",
+				"https://www.federalregister.gov/documents/2024/08/22/2024-18519/trade-regulation-rule-on-the-use-of-consumer-reviews-and-testimonials"
 			],
-			"verified": "partial"
+			"verified": true
+		},
+		{
+			"id": "us-911-promotion-backlash",
+			"market": "US",
+			"stage": "timing",
+			"date": "2016-09（每年 9 月 11 日）",
+			"brand": "Miracle Mattress / 零售促销案例",
+			"title": "借 9-11 纪念日做促销广告引发全美抵制并关店",
+			"summary": "2016 年美国得州 Miracle Mattress 推出“Twin Towers Sale” 9-11 主题促销广告并恶搞双子塔倒塌，同周另有商超用可乐箱堆砌 9-11 促销陈列，均在数小时内引发全美公愤，涉事门店道歉并无限期停业。",
+			"lesson": "9 月 11 日在美国属于庄重全国纪念日，当天应暂停促销、玩笑或蹭热点式营销推送。",
+			"sources": [
+				"https://apnews.com/article/san-antonio-c2658dee4da44293a232918eb9592c6a",
+				"https://www.cbsnews.com/philadelphia/news/this-years-offensive-911-ads-twin-towers-mattress-sale/"
+			],
+			"verified": true
 		},
 		{
 			"id": "sg-epay-brownface-2019",
@@ -196,6 +272,21 @@ export const KNOWLEDGE: Knowledge = {
 			"verified": true
 		},
 		{
+			"id": "sg-mrha-religious-harmony",
+			"market": "SG",
+			"stage": "creative",
+			"date": "1990 施行（持续修订）",
+			"brand": "（法规 · 新加坡内政部 MHA）",
+			"title": "《维护宗教和谐法》（MRHA）与多宗教共处边界",
+			"summary": "新加坡《维护宗教和谐法》（Maintenance of Religious Harmony Act 1990）将宗教和谐与克制纳入法律保护框架；在面向全族群受众的商业广告中，随意将宗教符号作为装饰，或在斋月等节点推送含猪肉/酒精画面极易触发强烈反感。",
+			"lesson": "面向全体受众的新加坡广告需兼顾马来穆斯林等多元社群习惯，慎用猪肉、酒精与宗教装饰符号。",
+			"sources": [
+				"https://sso.agc.gov.sg/act/MRHA1990",
+				"https://www.mha.gov.sg/what-we-do/managing-security-threats/maintaining-racial-and-religious-harmony/"
+			],
+			"verified": true
+		},
+		{
 			"id": "sg-hungry-ghost-launch-lull",
 			"market": "SG",
 			"stage": "timing",
@@ -207,6 +298,22 @@ export const KNOWLEDGE: Knowledge = {
 			"sources": [
 				"https://sg.propnex.com/news-details/13301/developers-sales-fell-in-august-amid-muted-launch-activity-during-hungry-ghost-month",
 				"https://www.99.co/singapore/insider/august-developer-sales-slow-amid-launch-lull-and-hungry-ghost-month/"
+			],
+			"verified": true
+		},
+		{
+			"id": "sg-national-symbols-act",
+			"market": "SG",
+			"stage": "creative",
+			"date": "2023-08-01 施行",
+			"brand": "（法规 · 新加坡国家文物局 NHB）",
+			"title": "《国家象征法 2022》及《2023 条例》对国旗国徽商业使用之规范",
+			"summary": "2023 年 8 月施行的《National Symbols Act 2022》与《National Symbols Regulations 2023》规定，国徽（State Crest）严禁用于任何商业用途；国旗图案用于商业或广告时须严格遵守庄重展示与条例限定，不得失敬或滥用。",
+			"lesson": "新加坡国庆或本地化营销宜使用红白配色与城市地标意象，严禁商业滥用国徽及失敬展示国旗。",
+			"sources": [
+				"https://sso.agc.gov.sg/SL/NSA2022-S536-2023",
+				"https://www.nhb.gov.sg/what-we-do/our-work/community-engagement/education/resources/national-symbols/national-flag",
+				"https://www.nhb.gov.sg/what-we-do/our-work/community-engagement/education/resources/national-symbols/national-coat-of-arms"
 			],
 			"verified": true
 		}
@@ -262,10 +369,12 @@ export const KNOWLEDGE: Knowledge = {
 			"signals": [
 				"theme.festive"
 			],
-			"why": "全国考生、家长高度关注；当天的营销音量和噪音都会被视为不合时宜",
+			"why": "全国考生、家长高度关注；当天航班临时停飞、股市推迟开盘，喧闹营销容易被视为不合时宜",
 			"fix": "避开当天；针对学生的产品可以在考后做\"考完了\"主题",
-			"cases": [],
-			"verified": "partial"
+			"cases": [
+				"kr-suneung-day-restraint"
+			],
+			"verified": true
 		},
 		{
 			"id": "KR-T03",
@@ -280,8 +389,10 @@ export const KNOWLEDGE: Knowledge = {
 			],
 			"why": "全国性哀悼和纪念日，娱乐化基调容易被批评",
 			"fix": "这些日期前后的素材改用克制基调，或顺延发布",
-			"cases": [],
-			"verified": false
+			"cases": [
+				"kr-sewol-memorial-restraint"
+			],
+			"verified": true
 		},
 		{
 			"id": "KR-C01",
@@ -297,8 +408,10 @@ export const KNOWLEDGE: Knowledge = {
 			],
 			"why": "涉及韩日历史问题，属于韩国社会的红线",
 			"fix": "去掉放射状日章图案；地图用\"독도/동해\"标注，或干脆不放地图",
-			"cases": [],
-			"verified": false
+			"cases": [
+				"kr-rising-sun-backlash"
+			],
+			"verified": true
 		},
 		{
 			"id": "KR-C02",
@@ -313,8 +426,10 @@ export const KNOWLEDGE: Knowledge = {
 			],
 			"why": "传统上红笔写名字与死亡相关",
 			"fix": "人名改用其他颜色",
-			"cases": [],
-			"verified": false
+			"cases": [
+				"kr-red-ink-name-taboo"
+			],
+			"verified": true
 		},
 		{
 			"id": "KR-D01",
@@ -347,12 +462,12 @@ export const KNOWLEDGE: Knowledge = {
 			"signals": [
 				"ai.no_disclosure"
 			],
-			"why": "韩国《人工智能基本法》对生成式 AI 有透明度义务",
+			"why": "韩国《人工智能基本法》（2026 年 1 月施行）及 MSIT 指南对生成式 AI 有透明度披露义务",
 			"fix": "在产品说明和宣发页写明 AI 生成内容的标识方式",
 			"cases": [
 				"kr-ai-basic-act"
 			],
-			"verified": "partial"
+			"verified": true
 		},
 		{
 			"id": "US-M01",
@@ -423,12 +538,12 @@ export const KNOWLEDGE: Knowledge = {
 			"signals": [
 				"claim.ai_testimonial"
 			],
-			"why": "FTC 规则明确禁止",
+			"why": "FTC 终审规则（16 CFR Part 465）明确禁止 AI 生成或虚构的用户评价与推荐语",
 			"fix": "只使用真实用户评价，并保留授权记录",
 			"cases": [
 				"us-ftc-fake-reviews-2024"
 			],
-			"verified": "partial"
+			"verified": true
 		},
 		{
 			"id": "US-T01",
@@ -441,10 +556,12 @@ export const KNOWLEDGE: Knowledge = {
 			"signals": [
 				"theme.festive"
 			],
-			"why": "全国纪念日，蹭热度或促销会被视为不敬",
+			"why": "全国纪念日，蹭热度或促销会被视为不敬（Miracle Mattress 等品牌因此遭全美抵制）",
 			"fix": "当天暂停营销推送",
-			"cases": [],
-			"verified": false
+			"cases": [
+				"us-911-promotion-backlash"
+			],
+			"verified": true
 		},
 		{
 			"id": "SG-R01",
@@ -478,10 +595,12 @@ export const KNOWLEDGE: Knowledge = {
 				"food.alcohol",
 				"religion.decorative_symbol"
 			],
-			"why": "新加坡多宗教共处，宗教和谐受法律保护（Maintenance of Religious Harmony Act）",
+			"why": "新加坡多宗教共处，宗教和谐受法律保护（Maintenance of Religious Harmony Act 1990）",
 			"fix": "面向全体受众的素材避免猪肉和酒精元素；宗教元素只在节庆祝福等恰当语境出现",
-			"cases": [],
-			"verified": false
+			"cases": [
+				"sg-mrha-religious-harmony"
+			],
+			"verified": true
 		},
 		{
 			"id": "SG-T01",
@@ -506,14 +625,16 @@ export const KNOWLEDGE: Knowledge = {
 			"category": "国家象征",
 			"severity": "medium",
 			"detect": "vision",
-			"looks_for": "商业广告里使用新加坡国旗、国徽、国歌",
+			"looks_for": "商业广告里违规使用新加坡国徽、失敬展示国旗或滥用国家象征",
 			"signals": [
 				"symbol.national_flag"
 			],
-			"why": "新加坡对国家象征的商业使用有法规限制",
-			"fix": "国庆主题用红白配色和城市地标，不直接使用国旗国徽",
-			"cases": [],
-			"verified": false
+			"why": "新加坡《国家象征法 2022》及《2023 条例》禁止国徽商用，并对国旗商业与庄重展示设限",
+			"fix": "国庆主题用红白配色和城市地标，严禁商业使用国徽并审慎核查国旗展示规范",
+			"cases": [
+				"sg-national-symbols-act"
+			],
+			"verified": true
 		}
 	],
 	"calendar": [

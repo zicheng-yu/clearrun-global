@@ -45,10 +45,10 @@ rules:
     detect: date
     looks_for: 高考日（每年 11 月第三个星期四）当天发布，或做喧闹的线下活动
     signals: [theme.festive]
-    why: 全国考生、家长高度关注；当天的营销音量和噪音都会被视为不合时宜
+    why: 全国考生、家长高度关注；当天航班临时停飞、股市推迟开盘，喧闹营销容易被视为不合时宜
     fix: 避开当天；针对学生的产品可以在考后做"考完了"主题
-    cases: []
-    verified: partial   # 日期规则已核实（KICE 每年 11 月第三个星期四）；营销惯例待补出处
+    cases: [kr-suneung-day-restraint]
+    verified: true
 
   - id: KR-T03
     market: KR
@@ -60,8 +60,8 @@ rules:
     signals: [theme.festive]
     why: 全国性哀悼和纪念日，娱乐化基调容易被批评
     fix: 这些日期前后的素材改用克制基调，或顺延发布
-    cases: []
-    verified: false
+    cases: [kr-sewol-memorial-restraint]
+    verified: true
 
   - id: KR-C01
     market: KR
@@ -73,8 +73,8 @@ rules:
     signals: [symbol.rising_sun, map.disputed_label]
     why: 涉及韩日历史问题，属于韩国社会的红线
     fix: 去掉放射状日章图案；地图用"독도/동해"标注，或干脆不放地图
-    cases: []
-    verified: false
+    cases: [kr-rising-sun-backlash]
+    verified: true
 
   - id: KR-C02
     market: KR
@@ -86,8 +86,8 @@ rules:
     signals: [text.red_person_name]
     why: 传统上红笔写名字与死亡相关
     fix: 人名改用其他颜色
-    cases: []
-    verified: false
+    cases: [kr-red-ink-name-taboo]
+    verified: true
 
   - id: KR-D01
     market: KR
@@ -110,10 +110,10 @@ rules:
     detect: page
     looks_for: 生成式 AI 产品没有说明如何标识 AI 生成内容
     signals: [ai.no_disclosure]
-    why: 韩国《人工智能基本法》对生成式 AI 有透明度义务
+    why: 韩国《人工智能基本法》（2026 年 1 月施行）及 MSIT 指南对生成式 AI 有透明度披露义务
     fix: 在产品说明和宣发页写明 AI 生成内容的标识方式
     cases: [kr-ai-basic-act]
-    verified: partial
+    verified: true
 
   # ───────────── 美国 US ─────────────
   - id: US-M01
@@ -163,10 +163,10 @@ rules:
     detect: page
     looks_for: AI 生成的用户好评、虚构的推荐人或 logo 墙
     signals: [claim.ai_testimonial]
-    why: FTC 规则明确禁止
+    why: FTC 终审规则（16 CFR Part 465）明确禁止 AI 生成或虚构的用户评价与推荐语
     fix: 只使用真实用户评价，并保留授权记录
     cases: [us-ftc-fake-reviews-2024]
-    verified: partial
+    verified: true
 
   - id: US-T01
     market: US
@@ -176,10 +176,10 @@ rules:
     detect: date
     looks_for: 9-11 当天发布，或做促销、轻松基调的营销
     signals: [theme.festive]
-    why: 全国纪念日，蹭热度或促销会被视为不敬
+    why: 全国纪念日，蹭热度或促销会被视为不敬（Miracle Mattress 等品牌因此遭全美抵制）
     fix: 当天暂停营销推送
-    cases: []
-    verified: false
+    cases: [us-911-promotion-backlash]
+    verified: true
 
   # ───────────── 新加坡 SG ─────────────
   - id: SG-R01
@@ -203,10 +203,10 @@ rules:
     detect: vision
     looks_for: 面向全体或马来穆斯林受众的素材里出现猪肉、酒精；宗教符号用作装饰
     signals: [food.pork, food.alcohol, religion.decorative_symbol]
-    why: 新加坡多宗教共处，宗教和谐受法律保护（Maintenance of Religious Harmony Act）
+    why: 新加坡多宗教共处，宗教和谐受法律保护（Maintenance of Religious Harmony Act 1990）
     fix: 面向全体受众的素材避免猪肉和酒精元素；宗教元素只在节庆祝福等恰当语境出现
-    cases: []
-    verified: false
+    cases: [sg-mrha-religious-harmony]
+    verified: true
 
   - id: SG-T01
     market: SG
@@ -227,9 +227,9 @@ rules:
     category: 国家象征
     severity: medium
     detect: vision
-    looks_for: 商业广告里使用新加坡国旗、国徽、国歌
+    looks_for: 商业广告里违规使用新加坡国徽、失敬展示国旗或滥用国家象征
     signals: [symbol.national_flag]
-    why: 新加坡对国家象征的商业使用有法规限制
-    fix: 国庆主题用红白配色和城市地标，不直接使用国旗国徽
-    cases: []
-    verified: false
+    why: 新加坡《国家象征法 2022》及《2023 条例》禁止国徽商用，并对国旗商业与庄重展示设限
+    fix: 国庆主题用红白配色和城市地标，严禁商业使用国徽并审慎核查国旗展示规范
+    cases: [sg-national-symbols-act]
+    verified: true

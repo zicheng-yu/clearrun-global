@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { ScanAsset, ScanRequest, ScanResponse } from "../shared/api.ts";
+import type { FetchUrlResponse } from "../shared/fetch-url.ts";
 import type { TargetMarket } from "../shared/knowledge.ts";
+import type { RewriteRequest, RewriteResponse } from "../shared/rewrite.ts";
 import type { ZhihuAuditRequest, ZhihuAuthState, ZhihuEvidenceResponse, ZhihuRadarResponse } from "../shared/zhihu.ts";
 
 async function errorMessage(response: Response): Promise<string> {
@@ -27,6 +29,38 @@ export async function scan(request: ScanRequest, signal?: AbortSignal): Promise<
 	const response = await fetch("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request), signal });
 	if (!response.ok) throw new Error(await errorMessage(response));
 	return (await response.json()) as ScanResponse;
+}
+
+/** Beat 3: Generate a compliant localized rewrite via Zhida fast model / OpenRouter / honest snapshot. */
+export async function requestRewrite(request: RewriteRequest, signal?: AbortSignal): Promise<RewriteResponse> {
+	const response = await fetch("/api/rewrite", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+		signal,
+	});
+	if (!response.ok) throw new Error(await errorMessage(response));
+	const data = (await response.json().catch(() => undefined)) as Partial<RewriteResponse> | undefined;
+	if (!data || typeof data.copy !== "string" || !Array.isArray(data.changes)) {
+		throw new Error("改写服务返回格式异常，请稍后重试。");
+	}
+	return data as RewriteResponse;
+}
+
+/** SSRF-safe public landing-page extractor for URL import. */
+export async function fetchUrlContent(url: string, signal?: AbortSignal): Promise<FetchUrlResponse> {
+	const response = await fetch("/api/fetch-url", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ url }),
+		signal,
+	});
+	if (!response.ok) throw new Error(await errorMessage(response));
+	const data = (await response.json().catch(() => undefined)) as Partial<FetchUrlResponse> | undefined;
+	if (!data || typeof data.copy !== "string" || typeof data.page !== "string") {
+		throw new Error("网页抓取返回格式异常，请稍后重试。");
+	}
+	return data as FetchUrlResponse;
 }
 
 /** Track 2: Fetch Zhihu community evidence + global realtime regulatory facts. Returns undefined quietly if route is absent or malformed. */

@@ -256,10 +256,10 @@ Cloudflare Workers 原生 `fetch()` 可直接调用，**零额外服务器运维
 - [x] 扩展 `GET /api/health` 与「工作台信息」，展示知乎 API 实时剩余额度（`/api/v1/quota`）与 OAuth 状态。
 
 ### Milestone 2｜闭环与演示杀伤力拉满（冲前 15 关键增量）
-- [ ] 上线 `POST /api/rewrite` + 前端 Diff 视图 + 「采纳改写并自动复检」闭环（打通 **Beat 3**）。
-- [ ] 上线「无工具通用大模型基线对照（Baseline Compare）」对比抽屉（打通 **Beat 1** 高光点）。
-- [ ] 上线 `POST /api/fetch-url`：支持公开独立站/落地页 URL 一键抓取回填。
-- [ ] 清零 `knowledge/rules.yaml` 中 `verified: false` 的出处缺口，首页增加大湾区三大行业模板切换。
+- [x] 上线 `POST /api/rewrite` + 前端 Diff 视图 + 「采纳改写并自动复检」闭环（打通 **Beat 3**）。
+- [x] 上线「无工具通用大模型基线对照（Baseline Compare）」对比抽屉（打通 **Beat 1** 高光点）。
+- [x] 上线 `POST /api/fetch-url`：支持公开独立站/落地页 URL 一键抓取回填（含 SSRF 域名/内网/重定向防护）。
+- [x] 清零 `knowledge/rules.yaml` 中 `verified: false` 的出处缺口（17/17 规则与 21/21 案例均已核实），首页增加大湾区三大行业模板切换。
 
 ### Milestone 3｜体验加分 & 人气冲刺
 - [x] 排期页上线 `GET /api/zhihu/radar`「知乎热榜 & 实时事件雷达」（补全 **Beat 4** 亮点）。

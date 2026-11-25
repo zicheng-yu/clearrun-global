@@ -4,11 +4,14 @@ import type { Health, ScanResponse } from "../shared/api.ts";
 import { isoDay } from "../shared/dates.ts";
 import { findDemoCase } from "../shared/demo.ts";
 import { INDUSTRY_LABEL, knowledge, TARGET_MARKETS, TARGET_MARKET_LABEL, type Industry, type TargetMarket } from "../shared/knowledge.ts";
+import type { RewriteRequest } from "../shared/rewrite.ts";
 import { demoScanSource, modelAnswerMeta } from "../shared/scan-source.ts";
 import { buildEvidenceQueries, snapshotAuditParts, snapshotEvidence, snapshotRadar } from "../shared/zhihu-snapshots.ts";
 import type { ZhidaModel, ZhihuAuditRequest, ZhihuEvidenceResponse, ZhihuHotItem, ZhihuQuotaItem, ZhihuRadarResponse } from "../shared/zhihu.ts";
+import { fetchLandingPage, FetchUrlError } from "./fetch-url.ts";
 import { BudgetExhaustedError, DEFAULT_MODEL, LlmError, type LlmConfig } from "./openrouter.ts";
 import { checkAssets, perceive, PerceiveInputError } from "./perceive.ts";
+import { generateRewrite } from "./rewrite.ts";
 import { getCachedJson, llmSpend, setCachedJson } from "./store.ts";
 import { createZhihuOAuthRoutes, oauthConfigFor } from "./zhihu-oauth.ts";
 import { globalSearch, hotList, queryQuota, zhidaStream, ZhihuApiError, zhihuSearch, type FetchLike, type ZhidaMessage } from "./zhihu.ts";
@@ -390,6 +393,61 @@ export function createApi(fetcher: FetchLike = fetch) {
 			const reason = error instanceof ZhihuApiError && error.isRateLimited ? "rate_limited" : "upstream_error";
 			log("zhihu radar fallback", { reason, code: error instanceof ZhihuApiError ? error.code : undefined });
 			return c.json(snapshotRadar(reason), 200, { "Cache-Control": "no-store" });
+		}
+	});
+
+	/**
+	 * Beat 3: Compliant localization rewrite generator (`zhida-fast-1p5` → frugal OpenRouter → honest snapshot).
+	 */
+	app.post("/rewrite", async (c) => {
+		const raw = await c.req.json<Partial<RewriteRequest>>().catch(() => undefined);
+		const market = parseTargetMarket(raw?.market);
+		if (!raw || !market || typeof raw.title !== "string" || !raw.title.trim()) {
+			return c.json({ error: "bad_request", message: "Expected market (KR|US|SG|JP) and non-empty title" }, 400);
+		}
+		if (!raw.copy?.trim() && !raw.page?.trim()) {
+			return c.json({ error: "bad_request", message: "请提供至少一段发布文案或落地页备注以生成改写建议。" }, 400);
+		}
+		const zhihuSecret = zhihuSecretFor(c.env);
+		const llm = llmFor(c.env);
+		if ((zhihuSecret || llm) && (await rateLimited(c))) {
+			return c.json({ error: "rate_limited", message: "改写请求过于频繁，请稍后再试。" }, 429);
+		}
+		const req: RewriteRequest = {
+			market,
+			industry: raw.industry,
+			title: raw.title.trim().slice(0, 120),
+			copy: typeof raw.copy === "string" ? raw.copy.slice(0, 4000) : undefined,
+			page: typeof raw.page === "string" ? raw.page.slice(0, 4000) : undefined,
+			l1RuleIds: Array.isArray(raw.l1RuleIds) ? raw.l1RuleIds.filter((v): v is string => typeof v === "string").slice(0, 12) : undefined,
+			auditSummary: typeof raw.auditSummary === "string" ? raw.auditSummary.slice(0, 2000) : undefined,
+			instruction: typeof raw.instruction === "string" ? raw.instruction.slice(0, 300) : undefined,
+		};
+		const response = await generateRewrite(req, { zhihuSecret, llm, db: c.env.DB, fetcher });
+		log("rewrite", { market, source: response.source, changes: response.changes.length });
+		return c.json(response, 200, { "Cache-Control": "no-store" });
+	});
+
+	/**
+	 * SSRF-hardened public landing-page extractor for pasting indie/crowdfunding/storefront URLs.
+	 */
+	app.post("/fetch-url", async (c) => {
+		const raw = await c.req.json<{ url?: unknown }>().catch(() => undefined);
+		if (!raw || typeof raw.url !== "string" || !raw.url.trim()) {
+			return c.json({ error: "bad_request", message: "请提供要抓取的公开网页链接（https://...）。" }, 400);
+		}
+		if (await rateLimited(c)) {
+			return c.json({ error: "rate_limited", message: "抓取请求过于频繁，请稍后再试。" }, 429);
+		}
+		try {
+			const extracted = await fetchLandingPage(raw.url, fetcher);
+			log("fetch_url", { host: new URL(extracted.finalUrl).hostname, privacyLinks: extracted.privacyLinks.length });
+			return c.json(extracted, 200, { "Cache-Control": "no-store" });
+		} catch (error) {
+			if (error instanceof FetchUrlError) {
+				return c.json({ error: error.code, message: error.message }, error.status as 400 | 502);
+			}
+			throw error;
 		}
 	});
 

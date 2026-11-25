@@ -1,15 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { assess, type MarketAssessment } from "../engine/creative/assess.ts";
-import type { DetectedSignal, ScanSource } from "../shared/api.ts";
+import type { DetectedSignal, Health, ScanAsset, ScanSource } from "../shared/api.ts";
 import { PRODUCT, type AnyDemoCase } from "../shared/demo.ts";
 import { MARKET_LABEL, TARGET_MARKET_LABEL, isCoreMarket, type Market, type TargetMarket } from "../shared/knowledge.ts";
+import { recheckSignalsAfterTextRewrite, type RewriteResponse } from "../shared/rewrite.ts";
 import { scan } from "./api.ts";
+import { BaselineCompareDialog } from "./BaselineCompareDialog.tsx";
 import { buildLaunchHandoff, type LaunchHandoff } from "./handoff.ts";
 import { Icon } from "./Icon.tsx";
 import type { UploadedMaterial } from "./MaterialImport.tsx";
 import { OriginNote } from "./OriginNote.tsx";
 import { knownScanSource, preferScanSource } from "./origin.ts";
 import { CompareBoard, ReviewPanel } from "./ReviewPanel.tsx";
+import { RewritePanel } from "./RewritePanel.tsx";
 import { LEVEL_LABEL, MarketSelect } from "./ui.tsx";
 import { ZhihuTrackPanel } from "./ZhihuTrackPanel.tsx";
 
@@ -115,20 +118,26 @@ interface ScanProps {
 	demo: AnyDemoCase;
 	own?: UploadedMaterial;
 	market: TargetMarket;
+	mode?: Health["scan"];
 	onMarketChange: (market: TargetMarket) => void;
 	onImport: () => void;
 	onRevise: () => void;
 	onPlanLaunch: (handoff: LaunchHandoff) => void;
+	onAdoptRewrite?: (material: UploadedMaterial, market: TargetMarket) => void;
 }
 
-export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise, onPlanLaunch }: ScanProps) {
+export function ScanView({ demo, own, market, mode, onMarketChange, onImport, onRevise, onPlanLaunch, onAdoptRewrite }: ScanProps) {
 	const [variant, setVariant] = useState<Variant>("original");
 	const [compare, setCompare] = useState(false);
+	const [baselineOpen, setBaselineOpen] = useState(false);
+	const [adopting, setAdopting] = useState(false);
+	const [localOwn, setLocalOwn] = useState<UploadedMaterial>();
 	const [attempt, setAttempt] = useState(0);
 	const [state, setState] = useState<FixtureState>();
+	const activeOwn = own ?? localOwn;
 	const scope = [demo.id, market, attempt].join("/");
 	useEffect(() => {
-		if (own) return;
+		if (activeOwn) return;
 		const controller = new AbortController();
 		const fetchVariant = (v: Variant) => scan({ markets: [market], demo: { caseId: demo.id, variant: v } }, controller.signal);
 		Promise.all([fetchVariant("original"), fetchVariant("localized")])
@@ -146,28 +155,34 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 				if (!controller.signal.aborted) setState({ scope, error: e instanceof Error ? e.message : "读取检测结果失败。" });
 			});
 		return () => controller.abort();
-	}, [demo.id, market, scope, own]);
+	}, [demo.id, market, scope, activeOwn]);
 
 	const coreMarket = isCoreMarket(market) ? market : undefined;
 	const fixture = state?.scope === scope ? state : undefined;
-	const signals = own?.signals ?? fixture?.signals?.[variant];
-	const scanError = own ? undefined : fixture?.error;
+	const signals = activeOwn?.signals ?? fixture?.signals?.[variant];
+	const scanError = activeOwn ? undefined : fixture?.error;
 	const result = signals && coreMarket ? assess(signals, [coreMarket]) : undefined;
 	const report = result?.markets[0];
 	const marketReports = signals ? assess(signals, ["KR", "US", "SG"]).markets : undefined;
-	const before = !own && variant === "localized" && fixture?.signals && coreMarket ? assess(fixture.signals.original, [coreMarket]).markets[0] : undefined;
-	const assets = own?.assets ?? demo[variant].assets;
-	const title = own?.title ?? demo.title;
-	const source = own?.source ?? fixture?.source;
-	const model = own?.model ?? fixture?.model;
-	const fallbackModel = own?.fallbackModel ?? fixture?.fallbackModel;
+	const before =
+		coreMarket && activeOwn?.previousSignals
+			? assess(activeOwn.previousSignals, [coreMarket]).markets[0]
+			: !activeOwn && variant === "localized" && fixture?.signals && coreMarket
+				? assess(fixture.signals.original, [coreMarket]).markets[0]
+				: undefined;
+	const assets = activeOwn?.assets ?? demo[variant].assets;
+	const title = activeOwn?.title ?? demo.title;
+	const industry = activeOwn?.industry ?? demo.industry;
+	const source = activeOwn?.source ?? fixture?.source;
+	const model = activeOwn?.model ?? fixture?.model;
+	const fallbackModel = activeOwn?.fallbackModel ?? fixture?.fallbackModel;
 	const phase = signals ? "ready" : scanError ? "error" : "pending";
 	const origin = <OriginNote phase={phase} source={source} model={model} fallbackModel={fallbackModel} />;
 	const showRevision = Boolean(
-		(report && report.level !== "green" && (Boolean(own) || variant === "original")) || (!coreMarket && !own && variant === "original"),
+		(report && report.level !== "green" && (Boolean(activeOwn) || variant === "original")) || (!coreMarket && !activeOwn && variant === "original"),
 	);
-	const originalSignals = own ? undefined : (fixture?.signals?.original ?? demo.original.signals);
-	const localizedSignals = own ? undefined : (fixture?.signals?.localized ?? demo.localized.signals);
+	const originalSignals = activeOwn ? undefined : (fixture?.signals?.original ?? demo.original.signals);
+	const localizedSignals = activeOwn ? undefined : (fixture?.signals?.localized ?? demo.localized.signals);
 	const compared =
 		compare && coreMarket && originalSignals && localizedSignals
 			? {
@@ -179,9 +194,9 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 		if (!result || !report) return;
 		onPlanLaunch(
 			buildLaunchHandoff({
-				segment: own ? "prosumer" : demo.segment,
+				segment: activeOwn ? "prosumer" : demo.segment,
 				themes: result.themes,
-				material: own?.title ?? title + "（" + demo[variant].label + "）",
+				material: activeOwn?.title ?? title + "（" + demo[variant].label + "）",
 				report,
 				origin: source ?? "fallback",
 				model,
@@ -200,14 +215,78 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 	const signalIds = (signals ?? []).map((s) => s.signal);
 	const l1RuleIds = report?.findings.map((f) => f.rule.id) ?? [];
 
+	const handleAdoptRewrite = async (rewrite: RewriteResponse) => {
+		if (adopting) return;
+		setAdopting(true);
+		try {
+			const prevSignals = signals ?? [];
+			const nextAssets: ScanAsset[] = [];
+			const existingCopy = assets.find((a) => a.kind === "copy");
+			const existingPage = assets.find((a) => a.kind === "page");
+			for (const a of assets) {
+				if (a.kind === "image") nextAssets.push(a);
+			}
+			if (rewrite.copy.trim()) {
+				nextAssets.push({ id: existingCopy?.id ?? "copy", kind: "copy", label: existingCopy?.label ?? "发布文案（已改写）", content: rewrite.copy.trim() });
+			}
+			if (rewrite.page?.trim()) {
+				nextAssets.push({ id: existingPage?.id ?? "page", kind: "page", label: existingPage?.label ?? "落地页备注（已改写）", content: rewrite.page.trim() });
+			}
+			const nextTitle = title.endsWith("（改写复检）") ? title : `${title}（改写复检）`;
+
+			if (mode === "live" && coreMarket) {
+				const liveRes = await scan({ markets: [market], assets: nextAssets });
+				const prevScore = report?.score ?? 100;
+				const nextReport = assess(liveRes.signals, [coreMarket]).markets[0];
+				const nextMaterial: UploadedMaterial = {
+					title: nextTitle,
+					market,
+					industry,
+					assets: nextAssets,
+					signals: liveRes.signals,
+					previousSignals: prevSignals,
+					adoptedMessage: `已采纳改写并完成实时自动复检（评分 ${prevScore} → ${nextReport?.score ?? 100}，命中风险 ${report?.findings.length ?? 0} → ${nextReport?.findings.length ?? 0}）。`,
+					source: knownScanSource(liveRes.source),
+					...(liveRes.model ? { model: liveRes.model } : {}),
+					...(liveRes.fallbackModel ? { fallbackModel: true } : {}),
+				};
+				if (onAdoptRewrite) onAdoptRewrite(nextMaterial, market);
+				else setLocalOwn(nextMaterial);
+				return;
+			}
+
+			const textAssetIds = new Set(assets.filter((a) => a.kind !== "image").map((a) => a.id));
+			const rechecked = coreMarket ? recheckSignalsAfterTextRewrite(prevSignals, rewrite.copy, rewrite.page ?? "", textAssetIds) : [];
+			const nextReport = coreMarket ? assess(rechecked, [coreMarket]).markets[0] : undefined;
+			const keptImageCount = rechecked.filter((s) => Boolean(s.box) || !textAssetIds.has(s.asset)).length;
+			const adoptedMessage = coreMarket
+				? `已采纳改写并完成离线文本复核（评分 ${report?.score ?? 100} → ${nextReport?.score ?? 100}，命中风险 ${report?.findings.length ?? 0} → ${nextReport?.findings.length ?? 0}${keptImageCount > 0 ? `；另有 ${keptImageCount} 项图片视觉信号未改动，需同步替换图片` : ""}）。`
+				: "已采纳日本合规改写稿！当前素材已更新为修订文本，可直接在下方点击「开始直答二审」复核。";
+			const nextMaterial: UploadedMaterial = {
+				title: nextTitle,
+				market,
+				industry,
+				assets: nextAssets,
+				signals: rechecked,
+				previousSignals: prevSignals,
+				adoptedMessage,
+				source: "offline",
+			};
+			if (onAdoptRewrite) onAdoptRewrite(nextMaterial, market);
+			else setLocalOwn(nextMaterial);
+		} finally {
+			setAdopting(false);
+		}
+	};
+
 	return (
 		<div className="workspace-page">
 			<div className="page-heading">
 				<div className="heading-copy">
 					<p className="context-line">
-						{own ? "本次上传" : (demo.product ?? PRODUCT)}
+						{activeOwn ? "本次上传" : (demo.product ?? PRODUCT)}
 						<span className="context-divider" />
-						{own ? (
+						{activeOwn ? (
 							"自有素材"
 						) : demo.source ? (
 							<a href={demo.source.url} target="_blank" rel="noreferrer" title="查看素材来源">
@@ -220,8 +299,8 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 					<h1>{title}</h1>
 					<p className="purpose-line">
 						Landfall 用确定性规则检查韩国、美国、新加坡高频红线，并用知乎实测与直答二审覆盖日本等长尾市场。
-						{own
-							? "下面是你上传的素材。"
+						{activeOwn
+							? "下面是你上传或改写复检后的素材。"
 							: demo.id === "kr-kv"
 								? "这一例是 Apple 官网的 iPhone Air 主视觉，用来检查韩国手势。Mira Agent 仍是另外两个示例里的虚构产品。"
 								: demo.id === "jp-hardware"
@@ -282,14 +361,14 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 			<p className="cross-market-note">
 				{!coreMarket
 					? `${TARGET_MARKET_LABEL[market]}不在轨道 1 静态规则覆盖范围内，系统拒绝给出虚高 100 分，已自动切换至下方知乎社区实测与直答长尾二审。`
-					: signals && market !== (own?.market ?? demo.focus)
+					: signals && market !== (activeOwn?.market ?? demo.focus)
 						? `同批信号的跨市场规则评估：下面把当前素材已识别的信号套用到${MARKET_LABEL[coreMarket]}规则，不是对${MARKET_LABEL[coreMarket]}重新做了一次完整感知。`
-						: `前三张卡使用同一批已识别信号分别套用韩国、美国、新加坡的规则；日本卡走轨道 2/3 长尾二审。当前是${own ? "这次检测选定的市场" : "示例焦点"}${TARGET_MARKET_LABEL[own?.market ?? demo.focus]}。换市场只换规则，不重新感知。`}
+						: `前三张卡使用同一批已识别信号分别套用韩国、美国、新加坡的规则；日本卡走轨道 2/3 长尾二审。当前是${activeOwn ? "这次检测选定的市场" : "示例焦点"}${TARGET_MARKET_LABEL[activeOwn?.market ?? demo.focus]}。换市场只换规则，不重新感知。`}
 			</p>
 			<div className="review-toolbar">
 				<div className="review-properties">
 					<MarketSelect value={market} onChange={onMarketChange} />
-					{!own && !compare && (
+					{!activeOwn && !compare && (
 						<div className="property">
 							<span>版本</span>
 							<div className="segmented" role="group" aria-label="素材版本">
@@ -301,11 +380,14 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 							</div>
 						</div>
 					)}
-					{!own && compare && (
+					{!activeOwn && compare && (
 						<button type="button" className="button" onClick={() => setCompare(false)}>
 							返回单版预检
 						</button>
 					)}
+					<button type="button" className="button baseline-trigger" onClick={() => setBaselineOpen(true)}>
+						对照：直接问通用大模型
+					</button>
 				</div>
 			</div>
 			{!coreMarket ? (
@@ -330,7 +412,7 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 								<Icon name="arrow" size={14} />
 							</button>
 						)}
-						{own && (
+						{activeOwn && (
 							<button className="button" onClick={onRevise}>
 								修改并复检
 							</button>
@@ -374,10 +456,10 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 					{showRevision && !compare && (
 						<button
 							className="button primary"
-							title={own ? undefined : "打开预置的本地化修订示例。这不会自动改写素材，也不是现场生成。"}
-							onClick={own ? onRevise : () => setCompare(true)}
+							title={activeOwn ? undefined : "打开预置的本地化修订示例。这不会自动改写素材，也不是现场生成。"}
+							onClick={activeOwn ? onRevise : () => setCompare(true)}
 						>
-							{own ? "修改并复检" : "比较原版与修订示例"}
+							{activeOwn ? "修改并复检" : "比较原版与修订示例"}
 							<Icon name="arrow" size={14} />
 						</button>
 					)}
@@ -385,14 +467,14 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 						查看发布排期
 						<Icon name="arrow" size={14} />
 					</button>
-					{own && !showRevision && (
+					{activeOwn && !showRevision && (
 						<button className="plan-link" onClick={onRevise}>
 							编辑并复检
 						</button>
 					)}
 				</Verdict>
 			)}
-			{compare && !own && (
+			{compare && !activeOwn && (
 				<CompareBoard
 					demo={demo}
 					market={market}
@@ -402,7 +484,7 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 			)}
 			{!compare && (
 				<ReviewPanel
-					key={market + "/" + variant}
+					key={market + "/" + variant + "/" + (activeOwn ? "own" : "demo")}
 					assets={assets}
 					signals={signals ?? []}
 					before={before}
@@ -410,18 +492,42 @@ export function ScanView({ demo, own, market, onMarketChange, onImport, onRevise
 					result={result}
 					market={market}
 					error={scanError}
-					illustrative={!own}
+					illustrative={!activeOwn}
+				/>
+			)}
+			{!compare && (
+				<RewritePanel
+					market={market}
+					industry={industry}
+					title={title}
+					copy={copyText}
+					page={pageText}
+					l1RuleIds={l1RuleIds}
+					adopting={adopting}
+					adoptedMessage={activeOwn?.adoptedMessage}
+					onAdopt={(rewrite) => void handleAdoptRewrite(rewrite)}
 				/>
 			)}
 			<ZhihuTrackPanel
 				market={market}
-				industry={own ? "hardware" : demo.industry}
+				industry={industry}
 				title={title}
 				copy={copyText}
 				page={pageText}
 				signals={signalIds}
 				l1RuleIds={l1RuleIds}
 			/>
+			{baselineOpen && (
+				<BaselineCompareDialog
+					demoId={activeOwn ? undefined : demo.id}
+					market={market}
+					title={title}
+					copy={copyText}
+					page={pageText}
+					report={report}
+					onClose={() => setBaselineOpen(false)}
+				/>
+			)}
 		</div>
 	);
 }

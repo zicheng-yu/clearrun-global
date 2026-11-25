@@ -7,7 +7,7 @@ import type { ZhihuAuthState, ZhihuRadarResponse } from "../shared/zhihu.ts";
 import { fetchZhihuAuth, fetchZhihuRadar, logoutZhihu, useJson } from "./api.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { LaunchView } from "./LaunchView.tsx";
-import { MaterialImport, type UploadedMaterial } from "./MaterialImport.tsx";
+import { MaterialImport, type MaterialPrefill, type UploadedMaterial } from "./MaterialImport.tsx";
 import { ScanView, type LaunchHandoff } from "./ScanView.tsx";
 import { Dialog } from "./ui.tsx";
 import { WorkflowView } from "./WorkflowView.tsx";
@@ -169,6 +169,7 @@ export function App() {
 	const [materialId, setMaterialId] = useState(DEMO_CASES[0].id);
 	const [reviewRun, setReviewRun] = useState(0);
 	const [upload, setUpload] = useState<UploadedMaterial>();
+	const [importPrefill, setImportPrefill] = useState<MaterialPrefill>();
 	const [modal, setModal] = useState<"navigation" | "info" | "import" | "revise" | null>(null);
 	const [creativeReady, setCreativeReady] = useState(() => fromUrl() === "creative");
 	const [planner, setPlanner] = useState<{ revision: number; handoff?: LaunchHandoff } | null>(() =>
@@ -309,7 +310,10 @@ export function App() {
 				<main id="work-area" tabIndex={-1}>
 					{view === "overview" && (
 						<WorkflowView
-							onInput={() => setModal("import")}
+							onInput={(prefill) => {
+								setImportPrefill(prefill);
+								setModal("import");
+							}}
 							onCase={startReview}
 							onPlan={() => {
 								setPlanner((p) => ({ revision: (p?.revision ?? 0) + 1 }));
@@ -339,9 +343,20 @@ export function App() {
 								demo={demo}
 								own={activeUpload}
 								market={market}
+								mode={mode}
 								onMarketChange={setMarket}
-								onImport={() => setModal("import")}
-								onRevise={() => setModal("revise")}
+								onImport={() => {
+									setImportPrefill(undefined);
+									setModal("import");
+								}}
+								onRevise={() => {
+									setImportPrefill(undefined);
+									setModal("revise");
+								}}
+								onAdoptRewrite={(next, target) => {
+									setUpload({ ...next, market: target });
+									startReview("upload", target);
+								}}
 								onPlanLaunch={(handoff) => {
 									setPlanner((p) => ({ revision: (p?.revision ?? 0) + 1, handoff }));
 									open("launch");
@@ -365,13 +380,18 @@ export function App() {
 			{(modal === "import" || modal === "revise") && (
 				<MaterialImport
 					initial={modal === "revise" ? activeUpload : undefined}
+					prefill={modal === "import" ? importPrefill : undefined}
 					demoId={demo.id}
 					market={market}
 					mode={mode}
 					serviceError={health.error}
-					onClose={() => setModal(null)}
+					onClose={() => {
+						setImportPrefill(undefined);
+						setModal(null);
+					}}
 					onDemo={startReview}
 					onResult={(next, target) => {
+						setImportPrefill(undefined);
 						setUpload({ ...next, market: target });
 						startReview("upload", target);
 					}}

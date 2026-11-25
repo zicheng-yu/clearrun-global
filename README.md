@@ -1,106 +1,85 @@
-# ClearRun 出海版
+# Landfall
 
-**Clear the creative. Clear the calendar.**
+**出海宣发三轨体检与错峰排期工作台（知乎黑客松 S3 · AI × 出海）**
 
-给出海的 AI/Agent 产品做上线前体检，分两步：
-- **宣·素材预检**：先选定韩国、新加坡或美国，再检查某份素材能否在当地使用。对命中的规则，展示素材证据、风险原因、改法与关联案例。换稿后可在同一市场复检。
-- **发·上线档期**：给每个市场找一个不撞档、不踩敏感日的发布周，并给出多市场错峰节奏。
+面向大湾区消费电子 / 智能硬件、跨境电商 / 独立站与 AI / SaaS 出海团队，在素材上线前完成**硬规则拦截、知乎社区实测与直答长尾二审、合规 Diff 改写复检、以及 0ms 多市场错峰排期**。
 
-本项目 fork 自 [ClearRun](https://github.com/zicheng-yu/clearrun)（电影和游戏的发布档期 agent），复用了它的撞档压力引擎和 Cloudflare 工程骨架，并去掉了 Qloo 依赖。
+> **底层复用与原创边界如实披露**：本项目在开源仓库 [clearrun-global](https://github.com/zicheng-yu/clearrun-global)（衍生自 [ClearRun](https://github.com/zicheng-yu/clearrun)）的 0ms 撞档压力排期引擎与 Cloudflare Worker 工程底座之上，独立设计并构建了面向出海赛道的 **Landfall 三轨融合架构**（知乎实测 × 全网实时监管 × 直答 SSE 流式长尾二审）、**深圳硬件出海日本《景品表示法》/《薬機法》长尾案例**、**无工具通用大模型基线对照**、**合规逐行 Diff 改写自动复检闭环**、**SSRF 安全隔离落地页 URL 抓取**、**知乎热榜排期雷达**与**知乎 OAuth 登录骨架**，并使用独立域名 `landfall.zichengyu.com`、独立 Worker `landfall` 与独立 D1 数据库隔离部署。
 
-## 核心设计：模型只看，知识库来判
+---
+
+## 核心架构：三轨融合，诚实划界
 
 ```
-素材 ──► 感知模型（多模态） ──► 信号（gesture.pinch、claim.absolute_accuracy……）
-                                        │
-         knowledge/rules.yaml ◄─────────┤  判定：命中哪条规则、多严重、怎么改、哪些真实案例
-         knowledge/calendar.yaml ◄──────┘  档期：素材带着这些信号时，哪些周会被拦截
+多模态素材 / 公开落地页 URL（POST /api/fetch-url）
+  ├── 轨道 1｜受控感知 + 确定性规则库（KR / US / SG）
+  │     22 类受控信号词表 → 17 条已核实规则（21 个带权威出处案例）→ 0 幻觉拦截
+  │     未覆盖市场（如日本 JP）拒绝给出虚高 100 分，主动声明“长尾二审”
+  ├── 轨道 2｜知乎社区实测 + 全网实时监管（GET /api/zhihu/evidence）
+  │     zhihu_search（真实踩坑经验）+ global_search（SearchDB=realtime 官方法条）+ D1 6h 缓存
+  ├── 轨道 3｜知乎直答 SSE 流式长尾二审（POST /api/zhihu/audit）
+  │     zhida-thinking-1p5 / zhida-agent / zhida-fast-1p5 流式思考过程 + 追问兜底
+  ├── Beat 3｜合规改写与自动复检闭环（POST /api/rewrite）
+  │     最小必要改写 + 纯前端 LCS 行级 Diff + 一键采纳自动复检（视觉风险不越权清除）
+  └── Beat 4｜0ms 档期压力引擎 + 知乎热榜雷达（POST /api/launch & GET /api/zhihu/radar）
+        素材信号自动映射档期阻断（如猪肉主题阻断新加坡斋月周）+ 30m 缓存热榜窗口提醒
 ```
 
-- 模型只能输出 [`src/shared/signals.ts`](src/shared/signals.ts) 词表里的信号，并被明确要求**不做判断**。
-- 是否有风险、风险多高，只由知识库规则决定（[`src/engine/creative/assess.ts`](src/engine/creative/assess.ts)）。所以每条结论都能追溯到规则和案例，模型没法凭空编造禁忌。
-- 档期引擎（[`src/engine/launch/plan.ts`](src/engine/launch/plan.ts)）是纯函数，浏览器和 Worker 共用，调整参数时即时重算。
+## 诚实口径与安全护栏
 
-## 分数、压力和修订示例
+- **来源显式标注**：界面始终区分 `live`（知乎/多模态实时）、`cache`（D1 缓存）、`fixture`/`snapshot`（预置示例或离线演示快照），绝不把离线快照伪装成实时分析。
+- **不给虚高 100 分**：轨道 1 静态规则仅覆盖韩/美/新；切至日本（`JP`）时明确提示 L1 未覆盖并交由知乎直答排查。100 分仅表示当前已收录规则未命中，不是法律合规认证。
+- **无登录墙**：知乎 OAuth 登录（`/api/auth/zhihu/*`）按官方实测协议搭建（兼容 `authorization_code` 回调、Cookie 补齐 `state`、`code: 20000` 判定与 int64 `uid` 无损解析）；未配置 `ZHIHU_OAUTH_APP_ID` 时顶栏自动隐藏登录按钮，免登录即可完整使用核心功能。
+- **SSRF 防护**：`POST /api/fetch-url` 禁止内网/本地/云元数据地址、原始 IP 字面量、非 80/443 端口、凭据 URL，并对最多 3 跳重定向逐跳二次校验，限制 8s 超时与 512KB 体积上限。
+- **预算与限流**：视觉模型经 D1 台账执行日限 `$1` / 总限 `$10` 封顶；知乎检索与热榜走 D1 TTL 缓存；无自动发帖/评论接口。
 
-工作台和这里使用同一套口径：
+---
 
-- 主结果是「已命中 X 项 / 待处理 X 项」。预检评分是辅助指标，标明「基于当前知识库规则的预检评分」。
-- 100 分只表示当前规则未命中已知风险。它不是合规认证，也不保证通过。
-- 档期压力是模型计算的档期压力指数，不是真实市场注意力百分比。
-- 三个示例里的修订稿是预置对照，不会自动改写素材。韩国例使用 Apple 官网的 iPhone Air 产品图。美国和新加坡例使用署名照片，并写明它们不是 Mira 的实拍。来源见 [`public/demo/CREDITS.md`](public/demo/CREDITS.md)。
-- `verified: false` 的案例显示「待核实」。规则解释和修改建议不是法律禁令或投放许可。
-- 把同一批已识别信号套到另一个市场，界面会标明「同批信号的跨市场规则评估」，不表示对每个市场重新做了完整感知。
-
-## 运行
+## 本地运行与测试
 
 需要 Node.js 22.18 或更高版本。
 
 ```sh
 npm ci
-npm run dev:mock      # 离线演示：三个示例案例走预置检测结果，不需要任何 key
-npm test && npm run typecheck
+npm run dev:mock                  # 离线演示模式：所有核心流程与 4 个 Beat 均可在无密钥下完整演示
+npm run typecheck && npm test     # 完整类型检查 + 单元测试 + 客户端集成测试
+npm run build && npm run build:mock
 ```
 
-Live 模式（用多模态模型检查你自己的素材）：
+接入实时知乎开放平台与视觉模型：
 
 ```sh
-cp .dev.vars.example .dev.vars   # 填 OPENROUTER_API_KEY
+cp .dev.vars.example .dev.vars
+# 填入 ZHIHU_ACCESS_SECRET（知乎实时检索 / 直答二审 / 热榜 / 实时改写）
+# 可选填入 OPENROUTER_API_KEY（自有图片多模态感知）
+# 可选填入 ZHIHU_OAUTH_APP_ID / ZHIHU_OAUTH_APP_KEY（知乎 OAuth 登录联调）
 npm run dev
 ```
 
-模型 ID 在 [`cloudflare.config.ts`](cloudflare.config.ts) 的 `VISION_MODEL` 里配置，上线前到 openrouter.ai 确认一下。每次调用前都会检查 D1 里的花费台账（日上限 $1、总上限 $10）。
+---
 
-**部署前注意**：
-- Worker 名是 `clearrun-global`。不要部署到原 ClearRun 的 Worker `clearrun`，也不要复用 `clearrun.zichengyu.com` 上的数据库、密钥或定时任务。
-- 不带 `--mode mock` 的 `cf build` / `cf deploy` 仍是 live 配置：声明 `OPENROUTER_API_KEY`，D1 仍是占位 id，不声明演示域名。
-- 演示配置只在 `--mode mock` 生效。它使用空库 `clearrun-global-demo`（`1537b307-566a-40fc-8bf9-04ae80dac074`），并声明自定义域名 `global-clearrun.zichengyu.com`。配置本身不会创建 DNS，也不会上传 Worker。发布步骤见 [`deploy/mock/PUBLISH.md`](deploy/mock/PUBLISH.md)。
+## 知识库校验
 
-## 知识库
-
-| 文件 | 内容 |
-|---|---|
-| [`knowledge/cases.yaml`](knowledge/cases.yaml) | 真实案例，带原始报道链接和核实状态 |
-| [`knowledge/rules.yaml`](knowledge/rules.yaml) | 规则：信号 → 原因 → 改法 → 案例 |
-| [`knowledge/calendar.yaml`](knowledge/calendar.yaml) | 三个市场的宣发日历：假期、撞档事件、敏感期、顺势窗口 |
-
-改完 YAML 后运行：
+所有规则（17 条）与案例（21 个）均已核实并附官方或主流媒体原始 HTTPS 出处（FTC、韩国 MSIT/PIPC、新加坡 MHA/NHB/AGC、Korea Herald、AP News 等）。修改 [`knowledge/`](knowledge/) 后执行：
 
 ```sh
 npm run knowledge        # 校验并重新生成 src/shared/knowledge.gen.ts
+npm run knowledge:check  # 校验生成文件与 YAML 同步
 ```
 
-校验会检查 ID 是否唯一、引用是否存在、信号是否在词表里、日期格式和数值范围。CI 和 `npm run build` 都会检查生成文件是否和 YAML 同步。`verified: false` 的条目在界面上显示"待核实"。
-
-## 示例案例与素材
-
-三个主打案例定义在 [`src/shared/demo.ts`](src/shared/demo.ts)，每个都有"原版"和"本地化版"：
-
-| 案例 | 雷点 | 关联真实案例 |
-|---|---|---|
-| 🇰🇷 iPhone Air 官网主视觉 | 全球版捏住机身，韩国版只有产品 | iPhone Air 韩国版、GS25、冒险岛 |
-| 🇺🇸 美国发布文案 | "取代人类"、"100% 准确"、AI 代写情感内容、AI 生成的推荐语。配图是图库里的电脑，不是 Mira | Apple Crush、Gemini Dear Sydney、Artisan、FTC Operation AI Comply |
-| 🇸🇬 食物照片 | 肉骨茶会触发猪肉主题；咖椰吐司没有猪肉。不是一人分饰多族的画面 | NETS E-Pay brownface（知识库案例，不在这两张照片里） |
-
-`public/demo/` 存放演示素材。韩国例是线上已在用的 Apple 产品图。美国和新加坡例是按许可下载的照片，出处在 [`public/demo/CREDITS.md`](public/demo/CREDITS.md)。替换素材时：
-- 文件名保持不变；
-- 如果画面构图变了，同步更新 `demo.ts` 里对应信号的 `box`（框的位置，用占图片宽高的比例表示）。
-
-用 live 模型跑一遍新素材，可以拿到真实的检测结果作为对照。
-
-## 目录
+## 目录结构
 
 ```
-knowledge/              知识库 YAML（唯一数据源）
-scripts/                知识库校验与生成
-src/shared/             词表、知识库类型、示例案例、日期工具、API 类型
-src/engine/creative/    宣：信号 → 规则判定
-src/engine/launch/      发：撞档压力日历、推荐周、错峰节奏
-src/worker/             API：/api/scan、/api/launch、/api/knowledge、/api/health
-src/client/             素材预检与发布排期工作台
-test/                   知识库、判定、档期与感知层单元测试
-poster/                 路演 A3 海报源码与渲染输出（HTML / PNG / PDF）
-research/               调研与方案文档
+knowledge/              规则、案例与日历 YAML 唯一数据源
+migrations/             D1 迁移（0001 花费台账 + 0002 知乎缓存/OAuth 会话/历史记录）
+scripts/                知识库校验与代码生成
+src/shared/             受控词表、知识库、示例案例、Diff 改写、基线对照、知乎快照与契约
+src/engine/creative/    轨道 1：受控信号 → 确定性规则裁决
+src/engine/launch/      Beat 4：0ms 多市场档期压力引擎
+src/worker/             Cloudflare Worker API（/scan /rewrite /fetch-url /zhihu/* /auth/zhihu/* /launch /health）
+src/client/             Landfall 工作台（WorkflowView / ScanView / RewritePanel / ZhihuTrackPanel / LaunchView）
+test/                   Worker 契约、SSRF 安全、OAuth 偏差、Diff 复检与端到端 UI 测试
+research/               知乎黑客松 S3 PRD 与技术调研文档
 ```
 
 ## License

@@ -3404,3 +3404,349 @@ body:has(dialog[open]) {
 	font-size: 13px;
 	color: var(--secondary);
 }
+
+/* ---------- Landfall M2: Beat 3 Rewrite & Diff Loop ---------- */
+.rewrite-panel {
+	margin-top: 20px;
+	padding: 18px 20px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--surface);
+	display: grid;
+	gap: 14px;
+}
+.rewrite-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+.rewrite-head h2 {
+	margin-top: 2px;
+	font-size: 17px;
+	color: var(--heading);
+}
+.rewrite-controls {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+.rewrite-controls input {
+	flex: 1;
+	min-width: 0;
+	padding: 9px 12px;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	color: var(--heading);
+	font-size: 13.5px;
+}
+.rewrite-adopted-banner {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--green-mark) 40%, var(--line));
+	border-radius: var(--radius-sm);
+	background: color-mix(in srgb, var(--green-mark) 9%, var(--surface));
+	color: var(--heading);
+	font-size: 13.5px;
+}
+.rewrite-result {
+	display: grid;
+	gap: 14px;
+}
+.diff-group h3,
+.rewrite-changes h3 {
+	margin-bottom: 6px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--secondary);
+}
+.diff-view {
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	overflow: hidden;
+	font-family: var(--mono);
+	font-size: 12.5px;
+	line-height: 1.65;
+}
+.diff-line {
+	display: grid;
+	grid-template-columns: 24px minmax(0, 1fr);
+	padding: 4px 10px;
+	border-bottom: 1px solid var(--line-soft);
+}
+.diff-line:last-child {
+	border-bottom: none;
+}
+.diff-line.del {
+	background: rgb(185 28 28 / 0.08);
+	color: #8c1d18;
+}
+.diff-line.add {
+	background: rgb(21 128 61 / 0.09);
+	color: #14532d;
+}
+.diff-sign {
+	user-select: none;
+	font-weight: 700;
+}
+.diff-text {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+.rewrite-changes ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 8px;
+}
+.rewrite-changes li {
+	padding: 10px 12px;
+	border: 1px solid var(--line-soft);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	display: grid;
+	gap: 4px;
+	font-size: 13px;
+}
+.rewrite-changes .mono {
+	font-size: 11.5px;
+	color: var(--accent);
+}
+.change-pair {
+	display: grid;
+	gap: 3px;
+	margin-top: 2px;
+	font-size: 12.5px;
+}
+.change-pair del {
+	color: #8c1d18;
+	text-decoration: line-through;
+}
+.change-pair ins {
+	color: #14532d;
+	text-decoration: none;
+}
+.rewrite-notes {
+	margin: 0;
+	padding-left: 18px;
+	font-size: 12.5px;
+	color: var(--muted);
+	display: grid;
+	gap: 4px;
+}
+.rewrite-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+/* ---------- Landfall M2: Beat 1 Baseline Compare Dialog ---------- */
+.baseline-trigger {
+	margin-left: auto;
+}
+.baseline-body {
+	display: grid;
+	gap: 16px;
+}
+.baseline-prompt-box {
+	padding: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	display: grid;
+	gap: 6px;
+}
+.baseline-prompt-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.baseline-prompt-box blockquote {
+	margin: 0;
+	font-size: 13.5px;
+	color: var(--heading);
+	line-height: 1.6;
+}
+.baseline-columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+.baseline-col {
+	padding: 14px 16px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	display: grid;
+	gap: 10px;
+	align-content: start;
+}
+.baseline-col.generic {
+	background: rgb(185 28 28 / 0.03);
+	border-color: rgb(185 28 28 / 0.22);
+}
+.baseline-col.landfall {
+	background: rgb(21 128 61 / 0.035);
+	border-color: rgb(21 128 61 / 0.28);
+}
+.baseline-col-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.baseline-col-head h3 {
+	font-size: 15px;
+	color: var(--heading);
+}
+.baseline-tag {
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 11.5px;
+	font-weight: 600;
+}
+.baseline-tag.miss {
+	background: rgb(185 28 28 / 0.12);
+	color: #8c1d18;
+}
+.baseline-tag.hit {
+	background: rgb(21 128 61 / 0.12);
+	color: #14532d;
+}
+.baseline-reply,
+.baseline-live-summary p {
+	font-size: 13px;
+	line-height: 1.65;
+	color: var(--secondary);
+}
+.baseline-col h4 {
+	font-size: 12.5px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var(--muted);
+}
+.baseline-spots {
+	margin: 0;
+	padding-left: 16px;
+	display: grid;
+	gap: 8px;
+	font-size: 13px;
+}
+.baseline-spots strong {
+	display: block;
+	color: var(--heading);
+	margin-bottom: 2px;
+}
+.baseline-spots p {
+	color: var(--secondary);
+	line-height: 1.55;
+}
+.baseline-matrix {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+.baseline-matrix th,
+.baseline-matrix td {
+	padding: 8px 10px;
+	border: 1px solid var(--line);
+	text-align: left;
+	vertical-align: top;
+}
+.baseline-matrix th {
+	background: var(--bg);
+	color: var(--heading);
+	font-weight: 600;
+}
+
+/* ---------- Landfall M2: URL Fetch Bar & Greater Bay Area Industry Templates ---------- */
+.import-top-row {
+	display: flex;
+	gap: 12px;
+	flex-wrap: wrap;
+	align-items: center;
+}
+.url-fetch-bar {
+	padding: 12px;
+	border: 1px dashed var(--line-strong);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	display: grid;
+	gap: 6px;
+}
+.url-fetch-row {
+	display: flex;
+	gap: 8px;
+}
+.url-fetch-row input {
+	flex: 1;
+	min-width: 0;
+	padding: 8px 10px;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--heading);
+	font-size: 13px;
+}
+.url-fetch-note {
+	font-size: 12.5px;
+	color: #14532d;
+}
+.overview-case-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin-bottom: 12px;
+}
+.industry-tabs {
+	flex-wrap: wrap;
+}
+.industry-callout {
+	margin-bottom: 14px;
+	padding: 14px 16px;
+	border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+	border-radius: var(--radius);
+	background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	flex-wrap: wrap;
+}
+.industry-callout strong {
+	display: block;
+	font-size: 15px;
+	color: var(--heading);
+	margin-bottom: 4px;
+}
+.industry-callout p {
+	font-size: 13px;
+	color: var(--secondary);
+	max-width: 60ch;
+}
+@media (max-width: 780px) {
+	.baseline-columns {
+		grid-template-columns: 1fr;
+	}
+	.rewrite-controls,
+	.url-fetch-row {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.baseline-trigger {
+		margin-left: 0;
+	}
+}
+
