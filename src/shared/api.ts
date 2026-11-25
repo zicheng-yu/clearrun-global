@@ -1,6 +1,7 @@
 /** Types shared by the Worker API and the browser. */
-import type { Market } from "./knowledge.ts";
+import type { TargetMarket } from "./knowledge.ts";
 import type { SignalId } from "./signals.ts";
+import type { ZhihuQuotaItem } from "./zhihu.ts";
 
 /** A box on an image, as fractions of its width and height: [x, y, width, height]. */
 export type Box = [number, number, number, number];
@@ -28,7 +29,7 @@ export interface ScanAsset {
 }
 
 export interface ScanRequest {
-	markets: Market[];
+	markets: TargetMarket[];
 	/** A demo case and variant: answered from fixtures, with no model call (works offline). */
 	demo?: { caseId: string; variant: "original" | "localized" };
 	/** Your own material: needs the live model. */
@@ -57,4 +58,13 @@ export interface Health {
 	scan: "live" | "offline";
 	model?: string;
 	budget?: { todayUsd: number; dailyCapUsd: number };
+	/** Zhihu Open Platform status (independent of OpenRouter). */
+	zhihu?: {
+		mode: "live" | "snapshot";
+		quotas?: ZhihuQuotaItem[];
+	};
+	/** Zhihu Hackathon S3 OAuth configuration status (no login wall when false). */
+	oauth?: {
+		configured: boolean;
+	};
 }

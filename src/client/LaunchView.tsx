@@ -31,6 +31,7 @@ import {
 	type Segment,
 } from "../shared/knowledge.ts";
 import { signalLabel, type SignalId } from "../shared/signals.ts";
+import type { ZhihuRadarResponse } from "../shared/zhihu.ts";
 import { marketActionLabel, marketStatusText, type LaunchHandoff } from "./handoff.ts";
 import { Icon } from "./Icon.tsx";
 import { OriginNote } from "./OriginNote.tsx";
@@ -479,7 +480,7 @@ function WeekDetail({
 	);
 }
 
-export function LaunchView({ handoff, onReturn }: { handoff?: LaunchHandoff; onReturn?: () => void }) {
+export function LaunchView({ handoff, radar, onReturn }: { handoff?: LaunchHandoff; radar?: ZhihuRadarResponse; onReturn?: () => void }) {
 	const perceived = handoff?.themes ?? [];
 	const [markets, setMarkets] = useState<Market[]>(handoff?.markets ?? ["US", "SG", "KR"]);
 	const [segment, setSegment] = useState<Segment>(handoff?.segment ?? "prosumer");
@@ -845,6 +846,30 @@ export function LaunchView({ handoff, onReturn }: { handoff?: LaunchHandoff; onR
 					) : (
 						<p className="scope-note">还没有原定周。填入日期后，这里会说明建议保留还是调整。</p>
 					)}
+				</section>
+			)}
+			{radar && radar.items.length > 0 && (
+				<section className="radar-panel" aria-label="知乎热榜与实时事件雷达">
+					<div className="section-head">
+						<h2 className="section-title">知乎热榜与实时事件雷达</h2>
+						<span className={"zhihu-source-pill " + radar.source}>
+							{radar.source === "live" ? "知乎热榜实时" : radar.source === "cache" ? "热榜缓存命中" : "热榜演示快照"}
+						</span>
+					</div>
+					<ul className="radar-list">
+						{radar.items.map((item) => (
+							<li key={item.title}>
+								<div className="radar-item-head">
+									{item.relevanceTag && <span className="evidence-tag zhihu">{item.relevanceTag}</span>}
+									<a href={item.url} target="_blank" rel="noreferrer">
+										{item.title}
+										<Icon name="external" size={12} />
+									</a>
+								</div>
+								{item.summary && <p>{item.summary}</p>}
+							</li>
+						))}
+					</ul>
 				</section>
 			)}
 			<p className="coverage-note">

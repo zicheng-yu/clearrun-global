@@ -1,3 +1,15 @@
-# Copy to .dev.vars for live mode (git-ignored). Never commit real keys.
-# Only needed to check your own material with the perception model; the demo cases work without it.
+# Copy to .dev.vars for local live mode (git-ignored). Never commit real secrets.
+# Demo cases and Zhihu snapshot fallbacks work without any key.
+
+# Multimodal visual perception for user-uploaded images (optional)
 OPENROUTER_API_KEY=
+
+# Zhihu Open Platform Access Secret (apply at https://developer.zhihu.com/profile)
+# Enables live zhihu_search, global_search, hot_list, zhida streaming audit, and quota lookup
+ZHIHU_ACCESS_SECRET=
+
+# Zhihu Hackathon S3 OAuth (obtained after creating the project on the hackathon page)
+# Leave empty to keep login hidden; core precheck & scheduling never require login
+ZHIHU_OAUTH_APP_ID=
+ZHIHU_OAUTH_APP_KEY=
+ZHIHU_OAUTH_REDIRECT_URI=http://localhost:5173/api/auth/zhihu/callback

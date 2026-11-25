@@ -7,7 +7,7 @@
  * Sources and licenses are in public/demo/CREDITS.md.
  */
 import type { DetectedSignal } from "./api.ts";
-import type { Market, Segment } from "./knowledge.ts";
+import type { Industry, LongTailMarket, Market, Segment, TargetMarket } from "./knowledge.ts";
 import type { SignalId } from "./signals.ts";
 
 /** A fictional product: not a real brand. */
@@ -29,26 +29,31 @@ export interface DemoVariant {
 	signals: DetectedSignal[];
 }
 
-export interface DemoCase {
+export interface DemoCase<M extends TargetMarket = Market> {
 	id: string;
 	title: string;
 	/** Whose material this is; defaults to the fictional PRODUCT. */
 	product?: string;
+	/** Industry context for Track 2/3 Zhihu evidence and Zhida long-tail audit. */
+	industry?: Industry;
 	/** Set when the material is a real, published campaign rather than an illustration. */
 	source?: { label: string; url: string };
 	pitch: string;
-	focus: Market;
-	markets: Market[];
+	focus: M;
+	markets: TargetMarket[];
 	segment: Segment;
 	original: DemoVariant;
 	localized: DemoVariant;
 }
 
-export const DEMO_CASES: DemoCase[] = [
+export type AnyDemoCase = DemoCase<TargetMarket>;
+
+export const DEMO_CASES: DemoCase<Market>[] = [
 	{
 		id: "kr-kv",
 		title: "iPhone Air 官网主视觉",
 		product: "Apple iPhone Air",
+		industry: "hardware",
 		source: { label: "apple.com", url: "https://www.apple.com/kr/iphone-air/" },
 		pitch: "对照 Apple 官网的全球版与韩国版主视觉：其他地区用手指捏住机身，韩国版只展示产品。",
 		focus: "KR",
@@ -86,6 +91,7 @@ export const DEMO_CASES: DemoCase[] = [
 	{
 		id: "us-copy",
 		title: "产品发布文案与用户推荐语",
+		industry: "ai",
 		pitch: "对照初稿与改稿，检查产品效果承诺、用户推荐语及其来源。首屏照片是图库里的真实电脑，不是 Mira 的实拍；宣称在文案里。",
 		focus: "US",
 		markets: ["US"],
@@ -163,6 +169,7 @@ export const DEMO_CASES: DemoCase[] = [
 	{
 		id: "sg-frame",
 		title: "多语言宣传片关键帧",
+		industry: "ai",
 		pitch: "对照肉骨茶和咖椰吐司两张真实食物照片。肉骨茶会把猪肉主题带进新加坡斋月规则。照片不是 Mira 宣传片，也没有一人分饰多个族群或加深肤色。",
 		focus: "SG",
 		markets: ["SG", "US"],
@@ -198,7 +205,65 @@ export const DEMO_CASES: DemoCase[] = [
 	},
 ];
 
-export const demoCase = (id: string): DemoCase | undefined => DEMO_CASES.find((c) => c.id === id);
+/**
+ * Long-tail market hero cases outside L1 static rules (Track 2/3 Zhihu real-world evidence + Zhida audit).
+ * Beat 2 for Zhihu Hackathon S3: Shenzhen consumer electronics / smart wearable launching in Japan.
+ */
+export const LONGTAIL_DEMO_CASES: DemoCase<LongTailMarket>[] = [
+	{
+		id: "jp-hardware",
+		title: "深圳智能硬件出海日本详情页",
+		product: "LumaRing（虚构深圳智能硬件）",
+		industry: "hardware",
+		pitch: "静态硬规则未覆盖日本市场时，不给虚高 100 分，转由知乎实测、全网实时监管与知乎直答流式揪出《景品表示法》与《薬機法》三大红线。",
+		focus: "JP",
+		markets: ["JP"],
+		segment: "consumer",
+		original: {
+			label: "众筹初稿",
+			assets: [
+				{
+					id: "copy",
+					kind: "copy",
+					label: "日本站详情页主文案",
+					content:
+						"顧客満足度 No.1！通常価格 ¥29,800 → 今だけ ¥9,800。\n着けるだけで不眠症を改善し、睡眠時無呼吸も自動ケア。\n（中译：顾客满意度 No.1！原价 ¥29,800 → 限时 ¥9,800。戴上即可改善失眠症，自动护理睡眠呼吸暂停。）",
+				},
+				{
+					id: "page",
+					kind: "page",
+					label: "落地页与资质备注",
+					content: "深圳硬件团队筹备上线日本 Makuake 众筹与 Amazon JP；产品未取得日本《薬機法》医疗器械认证；No.1 宣称未附第三方调查来源；¥29,800 为首次发售划线价，无历史销售实绩。",
+				},
+			],
+			signals: [],
+		},
+		localized: {
+			label: "合规修订示例",
+			assets: [
+				{
+					id: "copy",
+					kind: "copy",
+					label: "日本站详情页主文案",
+					content:
+						"毎日の睡眠リズムを軽やかに見える化するスマートリング（重さ 3.2g・最大 7 日間駆動）。\n早割価格 ¥9,800（一般販売予定価格 ¥19,800・Makuake 規定に基づき表示）。\n※本製品は医療機器ではありません。疾病の診断・治療・予防を目的としたものではありません。",
+				},
+				{
+					id: "page",
+					kind: "page",
+					label: "落地页与资质备注",
+					content: "删除无第三方依据的 No.1 宣称；改用众筹平台规范的「一般販売予定価格」表述；去除不眠症与睡眠呼吸暂停疗效词，并补充非医疗器械免责声明。",
+				},
+			],
+			signals: [],
+		},
+	},
+];
+
+export const ALL_DEMO_CASES: AnyDemoCase[] = [...DEMO_CASES, ...LONGTAIL_DEMO_CASES];
+
+export const demoCase = (id: string): DemoCase<Market> | undefined => DEMO_CASES.find((c) => c.id === id);
+export const findDemoCase = (id: string): AnyDemoCase | undefined => ALL_DEMO_CASES.find((c) => c.id === id);
 
 /**
  * Fixed theme → calendar script. The Singapore original already carries `food.pork`;

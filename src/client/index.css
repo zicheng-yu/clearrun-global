@@ -550,7 +550,7 @@ h1 {
 }
 .market-cards {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 10px;
 	margin-top: 12px;
 }
@@ -571,6 +571,10 @@ h1 {
 }
 .market-card[data-level="green"] {
 	border-color: color-mix(in srgb, var(--green) 35%, var(--line));
+}
+.market-card[data-level="longtail"] {
+	border-style: dashed;
+	border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 .market-card:hover {
 	background: var(--hover);
@@ -3029,4 +3033,374 @@ body:has(dialog[open]) {
 		transition-duration: 0s !important;
 		animation-duration: 0.01ms !important;
 	}
+}
+
+/* ---------- Landfall: Topbar OAuth & Quota ---------- */
+.topbar-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.auth-login-link {
+	display: inline-flex;
+	align-items: center;
+	padding: 5px 12px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--text);
+	font-size: 13px;
+	font-weight: 500;
+	text-decoration: none;
+}
+.auth-login-link:hover {
+	background: var(--hover);
+	border-color: var(--accent-line);
+	color: var(--accent-hover);
+}
+.auth-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 12px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface);
+	font-size: 13px;
+	color: var(--heading);
+}
+.quota-list {
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 6px;
+}
+.quota-list li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px 10px;
+	border: 1px solid var(--line-soft);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	font-size: 13px;
+}
+
+/* ---------- Landfall: Track 2/3 Zhihu Evidence & Streaming Zhida Audit ---------- */
+.zhihu-track {
+	margin-top: 28px;
+	padding-top: 24px;
+	border-top: 1px solid var(--line);
+	display: grid;
+	gap: 18px;
+}
+.zhihu-track-head {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+.zhihu-track-head h2 {
+	font-family: var(--serif);
+	font-size: 21px;
+	margin-top: 2px;
+}
+.zhihu-source-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	border: 1px solid var(--line);
+	background: var(--surface);
+	color: var(--secondary);
+}
+.zhihu-source-pill.live {
+	border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+	background: var(--green-soft);
+	color: var(--green);
+}
+.zhihu-source-pill.cache {
+	border-color: var(--accent-line);
+	background: var(--accent-soft);
+	color: var(--accent-hover);
+}
+.audit-panel {
+	padding: 18px 20px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--surface);
+	display: grid;
+	gap: 14px;
+}
+.audit-panel[data-priority="high"] {
+	border-color: var(--accent-line);
+	background: color-mix(in srgb, var(--accent-soft) 32%, var(--surface));
+}
+.audit-bar {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+.audit-bar h3 {
+	font-size: 16px;
+	margin-bottom: 4px;
+}
+.audit-sub {
+	font-size: 13.5px;
+	color: var(--secondary);
+	max-width: 62ch;
+}
+.audit-controls {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.audit-controls select {
+	padding: 7px 10px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	font-size: 13px;
+}
+.audit-origin {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	flex-wrap: wrap;
+	font-size: 12.5px;
+	color: var(--secondary);
+}
+.audit-origin strong {
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--sunken);
+	color: var(--heading);
+	font-size: 12px;
+}
+.audit-origin[data-source="live"] strong {
+	background: var(--green-soft);
+	color: var(--green);
+}
+.audit-thinking {
+	border: 1px solid var(--line-soft);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	padding: 10px 14px;
+	font-size: 13px;
+}
+.audit-thinking summary {
+	color: var(--secondary);
+	font-weight: 600;
+}
+.audit-thinking pre {
+	margin: 8px 0 0;
+	white-space: pre-wrap;
+	font-family: var(--sans);
+	font-size: 13px;
+	line-height: 1.6;
+	color: var(--muted);
+}
+.audit-output {
+	padding: 14px 16px;
+	border: 1px solid var(--line-soft);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+}
+.audit-markdown {
+	display: grid;
+	gap: 8px;
+	font-size: 14px;
+	line-height: 1.68;
+}
+.audit-markdown h3 {
+	font-family: var(--serif);
+	font-size: 17px;
+	margin-top: 4px;
+}
+.audit-markdown h4 {
+	font-size: 15px;
+	margin-top: 6px;
+	color: var(--heading);
+}
+.audit-markdown blockquote {
+	margin: 2px 0;
+	padding: 8px 12px;
+	border-left: 3px solid var(--accent);
+	background: var(--accent-soft);
+	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.audit-markdown ul {
+	margin: 0;
+	padding-left: 20px;
+	display: grid;
+	gap: 4px;
+}
+.audit-markdown hr {
+	border: 0;
+	border-top: 1px solid var(--line-soft);
+	margin: 6px 0;
+}
+.audit-followup {
+	display: flex;
+	gap: 8px;
+}
+.audit-followup input {
+	flex: 1;
+	min-width: 0;
+	padding: 8px 12px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	font-size: 14px;
+}
+.evidence-section {
+	display: grid;
+	gap: 12px;
+}
+.evidence-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	gap: 12px;
+}
+.evidence-card {
+	padding: 14px 16px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--surface);
+	display: grid;
+	gap: 8px;
+	align-content: start;
+}
+.evidence-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	font-size: 12px;
+}
+.evidence-tag {
+	padding: 1px 8px;
+	border-radius: 999px;
+	font-weight: 600;
+}
+.evidence-tag.zhihu {
+	background: var(--accent-soft);
+	color: var(--accent-hover);
+}
+.evidence-tag.global {
+	background: var(--sunken);
+	color: var(--heading);
+}
+.evidence-badge,
+.evidence-auth {
+	color: var(--muted);
+}
+.evidence-card h4 {
+	font-size: 14.5px;
+	line-height: 1.45;
+}
+.evidence-card h4 a {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 5px;
+	color: var(--heading);
+	text-decoration: none;
+}
+.evidence-card h4 a:hover {
+	color: var(--accent-hover);
+	text-decoration: underline;
+}
+.evidence-excerpt {
+	font-size: 13.5px;
+	color: var(--secondary);
+	line-height: 1.6;
+}
+.evidence-meta {
+	display: flex;
+	gap: 12px;
+	flex-wrap: wrap;
+	font-size: 12px;
+	color: var(--muted);
+}
+.evidence-comment {
+	padding: 8px 10px;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	font-size: 12.5px;
+	color: var(--secondary);
+}
+.evidence-comment span {
+	display: inline-block;
+	margin-right: 6px;
+	font-weight: 600;
+	color: var(--muted);
+}
+@media (max-width: 960px) {
+	.market-cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media (max-width: 560px) {
+	.market-cards {
+		grid-template-columns: 1fr;
+	}
+	.audit-followup {
+		flex-direction: column;
+	}
+}
+
+/* ---------- Landfall: LaunchView Zhihu Hot Radar ---------- */
+.radar-panel {
+	margin-top: 20px;
+	padding: 16px 18px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--surface);
+	display: grid;
+	gap: 12px;
+}
+.radar-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 10px;
+}
+.radar-list li {
+	padding: 10px 12px;
+	border: 1px solid var(--line-soft);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	display: grid;
+	gap: 4px;
+}
+.radar-item-head {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	flex-wrap: wrap;
+	font-size: 14px;
+	font-weight: 600;
+}
+.radar-item-head a {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 4px;
+	color: var(--heading);
+	text-decoration: none;
+}
+.radar-item-head a:hover {
+	color: var(--accent-hover);
+	text-decoration: underline;
+}
+.radar-list p {
+	font-size: 13px;
+	color: var(--secondary);
 }

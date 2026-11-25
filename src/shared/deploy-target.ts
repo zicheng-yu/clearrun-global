@@ -1,32 +1,36 @@
 /**
- * Who a cf command would target. Mock is selected only with `--mode mock`.
- * Omitting the mode (the Vite production build, and `cf build` / `cf deploy` with no flag)
- * stays on the live settings: no demo hostname, no demo database, and a secret binding.
- * Nothing in this module creates DNS records or uploads a Worker.
+ * Deployment target isolation for Landfall (Zhihu Hackathon S3 · AI × 出海).
+ * Mock is selected only with `--mode mock`. Default mode stays on live settings with placeholder D1
+ * until a dedicated Landfall D1 database is provisioned. Nothing in this module creates DNS or
+ * uploads a Worker. Never point Landfall at the legacy `clearrun` or `clearrun-global` Workers.
  */
 
 export const CLOUDFLARE_ACCOUNT_ID = "8bd3c442c3f8ce8003575fc10f2cb079";
-/** zichengyu.com. Kept for the publish notes. The config does not create a route from this id. */
+/** zichengyu.com. Kept for publish notes; the config does not create a route from this id. */
 export const ZICHENGYU_ZONE_ID = "4d5cd4ce4448701dfa3de49e4ef55601";
 
-/** This product's Worker. Do not rename it onto the original ClearRun Worker. */
-export const WORKER_NAME = "clearrun-global";
+/** Landfall's dedicated Worker. Never rename onto legacy clearrun or clearrun-global Workers. */
+export const WORKER_NAME = "landfall";
 export const ORIGINAL_WORKER_NAME = "clearrun";
+export const PREVIOUS_WORKER_NAME = "clearrun-global";
 export const ORIGINAL_HOSTNAME = "clearrun.zichengyu.com";
+export const PREVIOUS_HOSTNAME = "global-clearrun.zichengyu.com";
 
-/** Demo hostname. Not `clearrun-global.zichengyu.com`, and not the original site. */
-export const DEMO_HOSTNAME = "global-clearrun.zichengyu.com";
+/** Landfall's dedicated hostname under zichengyu.com. */
+export const LANDFALL_HOSTNAME = "landfall.zichengyu.com";
+export const DEMO_HOSTNAME = LANDFALL_HOSTNAME;
+export const DEFAULT_OAUTH_REDIRECT_URI = `https://${LANDFALL_HOSTNAME}/api/auth/zhihu/callback`;
 
-/** Empty database created for this demo. Not the original ClearRun database. */
+/** Placeholder D1 for mock/demo mode until a dedicated Landfall D1 is created. */
 export const DEMO_D1 = {
-	id: "1537b307-566a-40fc-8bf9-04ae80dac074",
-	name: "clearrun-global-demo",
+	id: "00000000-0000-4000-8000-00000000c1a2",
+	name: "landfall-demo",
 } as const;
 
-/** Not a real database. Live deploys stay on this placeholder until a separate live database exists. */
+/** Placeholder D1 for live mode until a dedicated Landfall live database is created. */
 export const LIVE_D1_PLACEHOLDER = {
-	id: "00000000-0000-4000-8000-00000000c1a0",
-	name: "clearrun-global-db",
+	id: "00000000-0000-4000-8000-00000000c1a1",
+	name: "landfall-db",
 } as const;
 
 export interface ModeTarget {

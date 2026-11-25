@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ScanAsset, ScanRequest, ScanResponse } from "../shared/api.ts";
+import type { TargetMarket } from "../shared/knowledge.ts";
+import type { ZhihuAuditRequest, ZhihuAuthState, ZhihuEvidenceResponse, ZhihuRadarResponse } from "../shared/zhihu.ts";
 
 async function errorMessage(response: Response): Promise<string> {
 	const body = (await response.json().catch(() => ({}))) as { message?: string };
@@ -25,6 +27,111 @@ export async function scan(request: ScanRequest, signal?: AbortSignal): Promise<
 	const response = await fetch("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request), signal });
 	if (!response.ok) throw new Error(await errorMessage(response));
 	return (await response.json()) as ScanResponse;
+}
+
+/** Track 2: Fetch Zhihu community evidence + global realtime regulatory facts. Returns undefined quietly if route is absent or malformed. */
+export async function fetchZhihuEvidence(
+	params: { market: TargetMarket; signals?: string[]; queryHint?: string },
+	signal?: AbortSignal,
+): Promise<ZhihuEvidenceResponse | undefined> {
+	const qs = new URLSearchParams({ market: params.market });
+	if (params.signals?.length) qs.set("signals", params.signals.join(","));
+	if (params.queryHint?.trim()) qs.set("q", params.queryHint.trim());
+	const response = await fetch(`/api/zhihu/evidence?${qs.toString()}`, { signal });
+	if (!response.ok) return undefined;
+	const data = (await response.json().catch(() => undefined)) as Partial<ZhihuEvidenceResponse> | undefined;
+	if (!data || !Array.isArray(data.zhihuItems) || !Array.isArray(data.globalItems) || typeof data.zhihuQuery !== "string") {
+		return undefined;
+	}
+	return data as ZhihuEvidenceResponse;
+}
+
+export interface AuditStreamCallbacks {
+	onMeta?: (meta: { source: "live" | "snapshot"; reason?: string; model?: string }) => void;
+	onReasoning?: (delta: string) => void;
+	onContent?: (delta: string) => void;
+	onError?: (message: string) => void;
+	onDone?: () => void;
+}
+
+/** Track 3: Stream Zhida long-tail audit over SSE (`text/event-stream`). */
+export async function streamZhihuAudit(request: ZhihuAuditRequest, callbacks: AuditStreamCallbacks, signal?: AbortSignal): Promise<void> {
+	const response = await fetch("/api/zhihu/audit", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+		signal,
+	});
+	if (!response.ok) {
+		throw new Error(await errorMessage(response));
+	}
+	if (!response.body) {
+		throw new Error("直答流式通道为空，请稍后重试。");
+	}
+	const reader = response.body.getReader();
+	const decoder = new TextDecoder();
+	let buffer = "";
+
+	const processLine = (rawLine: string) => {
+		const line = rawLine.trim();
+		if (!line || line.startsWith(":")) return;
+		if (!line.startsWith("data:")) return;
+		const payload = line.slice(5).trim();
+		if (!payload) return;
+		if (payload === "[DONE]") {
+			callbacks.onDone?.();
+			return;
+		}
+		try {
+			const parsed = JSON.parse(payload) as {
+				meta?: { source: "live" | "snapshot"; reason?: string; model?: string };
+				choices?: Array<{ delta?: { reasoning_content?: string; content?: string }; finish_reason?: string | null }>;
+				error?: { message?: string };
+			};
+			if (parsed.meta) callbacks.onMeta?.(parsed.meta);
+			if (parsed.error?.message) callbacks.onError?.(parsed.error.message);
+			const delta = parsed.choices?.[0]?.delta;
+			if (delta?.reasoning_content) callbacks.onReasoning?.(delta.reasoning_content);
+			if (delta?.content) callbacks.onContent?.(delta.content);
+		} catch {
+			// Ignore malformed partial comments/chunks.
+		}
+	};
+
+	try {
+		while (true) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			buffer += decoder.decode(value, { stream: true });
+			const lines = buffer.split(/\r?\n/);
+			buffer = lines.pop() ?? "";
+			for (const line of lines) processLine(line);
+		}
+		if (buffer.trim()) processLine(buffer);
+		callbacks.onDone?.();
+	} finally {
+		reader.releaseLock();
+	}
+}
+
+export async function fetchZhihuRadar(signal?: AbortSignal): Promise<ZhihuRadarResponse | undefined> {
+	const response = await fetch("/api/zhihu/radar", { signal });
+	if (!response.ok) return undefined;
+	const data = (await response.json().catch(() => undefined)) as Partial<ZhihuRadarResponse> | undefined;
+	if (!data || !Array.isArray(data.items)) return undefined;
+	return data as ZhihuRadarResponse;
+}
+
+export async function fetchZhihuAuth(signal?: AbortSignal): Promise<ZhihuAuthState | undefined> {
+	const response = await fetch("/api/auth/zhihu/me", { signal });
+	if (!response.ok) return undefined;
+	const data = (await response.json().catch(() => undefined)) as Partial<ZhihuAuthState> | undefined;
+	if (!data || typeof data.configured !== "boolean" || typeof data.authenticated !== "boolean") return undefined;
+	return data as ZhihuAuthState;
+}
+
+export async function logoutZhihu(): Promise<void> {
+	await fetch("/api/auth/zhihu/logout", { method: "POST" });
 }
 
 /**

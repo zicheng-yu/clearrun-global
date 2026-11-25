@@ -36,7 +36,7 @@ describe("first screen and risk story", () => {
 		installFetch();
 		const demo = demoCase("kr-kv");
 		if (!demo) throw new Error("kr");
-		const onMarket = (market: "KR" | "US" | "SG") => {
+		const onMarket = (market: "KR" | "US" | "SG" | "JP") => {
 			rerender(
 				<ScanView
 					demo={demo}

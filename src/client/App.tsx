@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Health } from "../shared/api.ts";
-import { DEMO_CASES, PRODUCT, demoCase } from "../shared/demo.ts";
-import { knowledge, type Market } from "../shared/knowledge.ts";
+import { ALL_DEMO_CASES, DEMO_CASES, PRODUCT, findDemoCase } from "../shared/demo.ts";
+import { knowledge, type TargetMarket } from "../shared/knowledge.ts";
 import { SIGNAL_IDS } from "../shared/signals.ts";
-import { useJson } from "./api.ts";
+import type { ZhihuAuthState, ZhihuRadarResponse } from "../shared/zhihu.ts";
+import { fetchZhihuAuth, fetchZhihuRadar, logoutZhihu, useJson } from "./api.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { LaunchView } from "./LaunchView.tsx";
 import { MaterialImport, type UploadedMaterial } from "./MaterialImport.tsx";
@@ -18,6 +19,7 @@ const LIBRARY_ITEMS: Record<string, { icon: IconName; label: string }> = {
 	"kr-kv": { icon: "image", label: "韩国主视觉" },
 	"us-copy": { icon: "text", label: "美国宣称文案" },
 	"sg-frame": { icon: "film", label: "新加坡宣传片" },
+	"jp-hardware": { icon: "shield", label: "日本硬件详情页" },
 };
 const fromUrl = (): View => {
 	const v = new URLSearchParams(location.search).get("view");
@@ -38,8 +40,8 @@ function Navigation({ view, materialId, upload, onView, onMaterial, onInfo }: Na
 		<div className="nav-content">
 			<div className="brand">
 				<img src="/favicon.svg" width="24" height="24" alt="" />
-				<span>ClearRun</span>
-				<small>出海版</small>
+				<span>Landfall</span>
+				<small>出海预检</small>
 			</div>
 			<nav aria-label="工作台导航" className="nav-group">
 				<p className="nav-heading">工作台</p>
@@ -58,7 +60,7 @@ function Navigation({ view, materialId, upload, onView, onMaterial, onInfo }: Na
 			</nav>
 			<nav aria-label="示例素材" className="nav-group library">
 				<p className="nav-heading">示例素材</p>
-				{DEMO_CASES.map((d) => (
+				{ALL_DEMO_CASES.map((d) => (
 					<button
 						key={d.id}
 						className="library-link"
@@ -97,11 +99,11 @@ function Navigation({ view, materialId, upload, onView, onMaterial, onInfo }: Na
 	);
 }
 
-function WorkspaceInfo({ health, error, onClose }: { health?: Health; error?: string; onClose: () => void }) {
+function WorkspaceInfo({ health, auth, error, onClose }: { health?: Health; auth?: ZhihuAuthState; error?: string; onClose: () => void }) {
 	return (
 		<Dialog title="工作台信息" onClose={onClose}>
 			<div className="dialog-body info-body">
-				<h3>检测服务</h3>
+				<h3>轨道 1 · 多模态检测服务</h3>
 				<p>
 					{error
 						? "无法连接检测服务，当前没有可展示的实时分析结果。"
@@ -114,20 +116,41 @@ function WorkspaceInfo({ health, error, onClose }: { health?: Health; error?: st
 				{health?.model && <p className="mono">{health.model}</p>}
 				{health?.budget && (
 					<p>
-						今日模型费用 ${health.budget.todayUsd.toFixed(3)} / ${health.budget.dailyCapUsd.toFixed(2)}
+						今日视觉模型费用 ${health.budget.todayUsd.toFixed(3)} / ${health.budget.dailyCapUsd.toFixed(2)}
 					</p>
 				)}
+				<h3>轨道 2 & 3 · 知乎开放平台能力</h3>
+				<p>
+					{health?.zhihu?.mode === "live"
+						? "知乎开放平台已连接实时模式（zhihu_search、global_search 实时库、直答 SSE 流式二审、热榜雷达），并启用 D1 查询缓存。"
+						: "当前未配置 ZHIHU_ACCESS_SECRET，知乎搜索与直答二审运行在离线演示快照模式；填入密钥后无需改代码即可秒切知乎实时调用。"}
+				</p>
+				{health?.zhihu?.quotas && health.zhihu.quotas.length > 0 && (
+					<ul className="quota-list">
+						{health.zhihu.quotas.map((q) => (
+							<li key={q.apiId}>
+								<span>{q.apiName}</span>
+								<code className="mono">
+									剩余 {q.remainingQuota} / {q.totalQuota}
+								</code>
+							</li>
+						))}
+					</ul>
+				)}
+				<h3>知乎 OAuth 登录骨架</h3>
+				<p>
+					{auth?.authenticated && auth.user
+						? `当前已登录知乎账号：${auth.user.fullname}（UID ${auth.user.uid}）。OAuth Token 仅保存在服务端 D1 会话中。`
+						: health?.oauth?.configured
+							? "知乎 OAuth 已就绪，可从顶栏自愿登录；不设登录墙，核心预检免登录即可完整使用。"
+							: "知乎 OAuth 前后端骨架已就绪（兼容 authorization_code 回调、code:20000 判定与 int64 UID 无损解析）；待配置赛事 App ID / App Key 后在顶栏自动开启。"}
+				</p>
 				<h3>数据与来源</h3>
 				<p>
 					知识库收录 {knowledge.rules.length} 条市场规则、{knowledge.cases.length} 个案例和 {knowledge.calendar.length}{" "}
 					个日历事件。规则详情中可查看核实状态与案例来源。法定假日来自 Nager.Date，预估事件在排期中单独标注。
 				</p>
-				<p>{PRODUCT} 是虚构的演示项目，不是这个工具。演示素材用于说明预检流程。预检仅覆盖已收录的风险，不能替代法律意见或投放许可。</p>
-				<h3>分数、压力和修订示例</h3>
-				<p>
-					主结果是已命中项和待处理项。预检评分基于当前知识库规则；100 表示当前规则未命中已知风险，不是合规认证，也不保证通过。档期里的压力指数是模型计算结果，不是真实市场注意力百分比。预置修订稿是本地化修订示例，不会自动改写素材。
-					标记为待核实的案例还没有完成出处核对。
-				</p>
+				<p>{PRODUCT} 与 LumaRing 均为虚构演示项目，不是这个工具。预检仅覆盖已收录的风险，不能替代法律意见或投放许可。</p>
 				<h3>架构与边界护栏</h3>
 				<p>
 					多模态感知受限于 {SIGNAL_IDS.length} 类受控信号词表并启用 Fail-Closed 解析校验（拒收词表外信号）；规则判定（{knowledge.rules.length} 条）与排期引擎（{knowledge.calendar.length} 个事件）在浏览器与 Cloudflare Worker 同构运行、本地 0ms 重算；实时模式通过 D1 花费台账实施日限 $1 / 总限 $10 预算封顶与单 IP 10次/分钟限流。
@@ -139,8 +162,10 @@ function WorkspaceInfo({ health, error, onClose }: { health?: Health; error?: st
 
 export function App() {
 	const health = useJson<Health>("/api/health");
+	const [auth, setAuth] = useState<ZhihuAuthState>();
+	const [radar, setRadar] = useState<ZhihuRadarResponse>();
 	const [view, setView] = useState<View>(fromUrl);
-	const [market, setMarket] = useState<Market>(DEMO_CASES[0].focus);
+	const [market, setMarket] = useState<TargetMarket>(DEMO_CASES[0].focus);
 	const [materialId, setMaterialId] = useState(DEMO_CASES[0].id);
 	const [reviewRun, setReviewRun] = useState(0);
 	const [upload, setUpload] = useState<UploadedMaterial>();
@@ -149,6 +174,27 @@ export function App() {
 	const [planner, setPlanner] = useState<{ revision: number; handoff?: LaunchHandoff } | null>(() =>
 		fromUrl() === "launch" ? { revision: 0 } : null,
 	);
+
+	useEffect(() => {
+		const controller = new AbortController();
+		fetchZhihuAuth(controller.signal)
+			.then((state) => {
+				if (!controller.signal.aborted && state) setAuth(state);
+			})
+			.catch(() => undefined);
+		return () => controller.abort();
+	}, []);
+
+	useEffect(() => {
+		if (view !== "launch" || radar) return;
+		const controller = new AbortController();
+		fetchZhihuRadar(controller.signal)
+			.then((data) => {
+				if (!controller.signal.aborted && data?.items.length) setRadar(data);
+			})
+			.catch(() => undefined);
+		return () => controller.abort();
+	}, [view, radar]);
 
 	useEffect(() => {
 		const restore = () => {
@@ -182,7 +228,7 @@ export function App() {
 		upload,
 		onView: open,
 		onMaterial: (id) => {
-			const picked = demoCase(id);
+			const picked = findDemoCase(id);
 			const switching = id !== materialId;
 			if (picked) setMarket(picked.focus);
 			else if (id === "upload" && upload && switching) setMarket(upload.market);
@@ -195,14 +241,18 @@ export function App() {
 		},
 		onInfo: () => setModal("info"),
 	};
-	const demo = demoCase(materialId) ?? DEMO_CASES[0];
+	const demo = findDemoCase(materialId) ?? DEMO_CASES[0];
 	const activeUpload = materialId === "upload" ? upload : undefined;
-	const startReview = (id: string, target: Market) => {
+	const startReview = (id: string, target: TargetMarket) => {
 		setMarket(target);
 		setMaterialId(id);
 		setReviewRun((n) => n + 1);
 		setPlanner(null);
 		open("creative");
+	};
+	const handleLogout = async () => {
+		await logoutZhihu().catch(() => undefined);
+		setAuth((prev) => (prev ? { ...prev, authenticated: false, user: undefined } : undefined));
 	};
 	const mode = health.data?.scan;
 	const serviceLabel = health.error ? "服务不可用" : mode === "live" ? "服务可用" : mode === "offline" ? "离线演示" : "连接中";
@@ -228,19 +278,33 @@ export function App() {
 						<button className="icon-button open-nav" aria-label="打开工作台导航" onClick={() => setModal("navigation")}>
 							<Icon name="workspace" size={19} />
 						</button>
-						<span className="workspace-label">出海工作台</span>
+						<span className="workspace-label">Landfall</span>
 						<span className="crumb-slash">/</span>
 						<span>{VIEW_LABEL[view]}</span>
 					</div>
-					<button
-						type="button"
-						className={"service-status" + (mode === "live" ? " connected" : health.error ? " failed" : "")}
-						title={serviceTitle}
-						onClick={() => setModal("info")}
-					>
-						<i />
-						{serviceLabel}
-					</button>
+					<div className="topbar-actions">
+						{auth?.authenticated && auth.user ? (
+							<div className="auth-pill" aria-label="已登录知乎账号">
+								<span>{auth.user.fullname}</span>
+								<button type="button" className="text-button" onClick={() => void handleLogout()}>
+									退出
+								</button>
+							</div>
+						) : auth?.configured ? (
+							<a className="auth-login-link" href="/api/auth/zhihu/login">
+								知乎登录
+							</a>
+						) : null}
+						<button
+							type="button"
+							className={"service-status" + (mode === "live" ? " connected" : health.error ? " failed" : "")}
+							title={serviceTitle}
+							onClick={() => setModal("info")}
+						>
+							<i />
+							{serviceLabel}
+						</button>
+					</div>
 				</header>
 				<main id="work-area" tabIndex={-1}>
 					{view === "overview" && (
@@ -287,7 +351,7 @@ export function App() {
 					)}
 					{planner && (
 						<div hidden={view !== "launch"}>
-							<LaunchView key={planner.revision} handoff={planner.handoff} onReturn={() => open("creative")} />
+							<LaunchView key={planner.revision} handoff={planner.handoff} radar={radar} onReturn={() => open("creative")} />
 						</div>
 					)}
 				</main>
@@ -297,7 +361,7 @@ export function App() {
 					<Navigation {...nav} />
 				</Dialog>
 			)}
-			{modal === "info" && <WorkspaceInfo health={health.data} error={health.error} onClose={() => setModal(null)} />}
+			{modal === "info" && <WorkspaceInfo health={health.data} auth={auth} error={health.error} onClose={() => setModal(null)} />}
 			{(modal === "import" || modal === "revise") && (
 				<MaterialImport
 					initial={modal === "revise" ? activeUpload : undefined}

@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { SEVERITY_WEIGHT, assess, type Assessment, type Finding, type MarketAssessment } from "../engine/creative/assess.ts";
 import type { DetectedSignal } from "../shared/api.ts";
-import type { DemoAsset, DemoCase } from "../shared/demo.ts";
-import { MARKET_LABEL, STAGE_LABEL, type Market } from "../shared/knowledge.ts";
+import type { AnyDemoCase, DemoAsset } from "../shared/demo.ts";
+import { MARKET_LABEL, STAGE_LABEL, TARGET_MARKET_LABEL, isCoreMarket, type TargetMarket } from "../shared/knowledge.ts";
 import { SIGNALS, signalLabel, type SignalId } from "../shared/signals.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Dialog, Highlight, SeverityLabel, VerifiedLabel, signalNeedles } from "./ui.tsx";
@@ -159,7 +159,7 @@ interface ReviewProps {
 	result?: Assessment;
 	report?: MarketAssessment;
 	before?: MarketAssessment;
-	market: Market;
+	market: TargetMarket;
 	error?: string;
 	illustrative?: boolean;
 }
@@ -209,7 +209,7 @@ export function ReviewPanel({ assets, signals, result, report, before, market, e
 				{!!result?.unmatched.length && (
 					<div className="extra-signals" aria-label="已识别但当前市场未命中规则的信号">
 						<strong>
-							模型已识别信号 · {MARKET_LABEL[market]}规则库 0 命中（保留原始感知，不越权拦截）
+							模型已识别信号 · {TARGET_MARKET_LABEL[market]}规则库 0 命中（保留原始感知，不越权拦截）
 						</strong>
 						<ul>
 							{result.unmatched.map((s, idx) => (
@@ -343,11 +343,14 @@ export function ReviewPanel({ assets, signals, result, report, before, market, e
 				) : (
 					<div className={"empty-panel" + (report ? " clear" : "")}>
 						<p>
-							{report
-								? "当前规则未命中" + MARKET_LABEL[market] + "已收录的素材风险。这不是合规认证。"
-								: error
-									? "检测失败，暂时没有可用结论。"
-									: "正在读取素材检测结果…"}
+							{!isCoreMarket(market)
+								? TARGET_MARKET_LABEL[market] +
+									"不在轨道 1 静态规则覆盖范围内（0 条硬规则，不代表安全）。请直接使用下方「知乎直答长尾盲区二审」排查当地广告法与社区实测风险。"
+								: report
+									? "当前规则未命中" + TARGET_MARKET_LABEL[market] + "已收录的素材风险。这不是合规认证。"
+									: error
+										? "检测失败，暂时没有可用结论。"
+										: "正在读取素材检测结果…"}
 						</p>
 					</div>
 				)}
@@ -395,18 +398,22 @@ function ComparePane({
 	assets,
 	signals,
 	report,
+	longTail,
 }: {
 	title: string;
 	assets: DemoAsset[];
 	signals: DetectedSignal[];
-	report: MarketAssessment;
+	report?: MarketAssessment;
+	longTail?: boolean;
 }) {
 	const [rule, setRule] = useState<string>();
-	const findings = report.findings;
+	const findings = report?.findings ?? [];
 	return (
 		<article className="compare-pane">
 			<h3>{title}</h3>
-			<p className="compare-count">已命中 {findings.length} 项 · 待处理 {findings.length} 项</p>
+			<p className="compare-count">
+				{longTail ? "长尾市场 · 由知乎直答排查" : `已命中 ${findings.length} 项 · 待处理 ${findings.length} 项`}
+			</p>
 			{assets.map((asset) => {
 				const onAsset = findings.filter((finding) => finding.signals.some((signal) => signal.asset === asset.id));
 				const active = onAsset.find((finding) => finding.rule.id === rule) ?? onAsset[0];
@@ -433,16 +440,16 @@ export function CompareBoard({
 	originalSignals,
 	localizedSignals,
 }: {
-	demo: DemoCase;
-	market: Market;
+	demo: AnyDemoCase;
+	market: TargetMarket;
 	originalSignals: DetectedSignal[];
 	localizedSignals: DetectedSignal[];
 }) {
 	const [pane, setPane] = useState<"both" | "original" | "localized">("both");
-	const before = assess(originalSignals, [market]).markets[0];
-	const after = assess(localizedSignals, [market]).markets[0];
-	if (!before || !after) return null;
-	const resolved = before.findings.filter((old) => !after.findings.some((finding) => finding.rule.id === old.rule.id));
+	const core = isCoreMarket(market) ? market : undefined;
+	const before = core ? assess(originalSignals, [core]).markets[0] : undefined;
+	const after = core ? assess(localizedSignals, [core]).markets[0] : undefined;
+	const resolved = before && after ? before.findings.filter((old) => !after.findings.some((finding) => finding.rule.id === old.rule.id)) : [];
 	const hitAssets = new Set([...originalSignals, ...localizedSignals].map((signal) => signal.asset));
 	const ids = [...new Set([...demo.original.assets, ...demo.localized.assets].map((asset) => asset.id))].sort(
 		(a, b) => Number(hitAssets.has(b)) - Number(hitAssets.has(a)),
@@ -451,32 +458,42 @@ export function CompareBoard({
 	return (
 		<section className="compare-board-wrap" aria-label="原版与修订示例对照">
 			<div className="compare-delta">
-				<p>
-					{before.findings.length} 项已知风险 → {after.findings.length} 项已命中风险
-				</p>
+				{before && after ? (
+					<p>
+						{before.findings.length} 项已知风险 → {after.findings.length} 项已命中风险
+					</p>
+				) : (
+					<p>{TARGET_MARKET_LABEL[market]}长尾市场 · 初稿与合规修订示例对照</p>
+				)}
 				<p className="scope-note">
 					这是预置的本地化修订示例，不会自动改写素材，也不是现场生成。
-					{after.findings.length === 0 ? " 0 项表示当前规则未命中已知风险，不是保证通过。" : " 变化只统计当前知识库规则。"}
+					{!core
+						? " 日本市场法规风险由下方知乎三轨二审排查。"
+						: after?.findings.length === 0
+							? " 0 项表示当前规则未命中已知风险，不是保证通过。"
+							: " 变化只统计当前知识库规则。"}
 				</p>
 			</div>
-			<div className="compare-changes">
-				<h3>已解除的风险</h3>
-				{resolved.length === 0 ? (
-					<p>对照后，已命中风险没有减少。</p>
-				) : (
-					<ul>
-						{resolved.map((finding) => (
-							<li key={finding.rule.id}>
-								<Icon name="check" size={13} />
-								<span>
-									{finding.rule.looks_for}
-									<small>原版证据：{finding.signals[0]?.evidence || signalLabel(finding.signals[0].signal)}</small>
-								</span>
-							</li>
-						))}
-					</ul>
-				)}
-			</div>
+			{core && (
+				<div className="compare-changes">
+					<h3>已解除的风险</h3>
+					{resolved.length === 0 ? (
+						<p>对照后，已命中风险没有减少。</p>
+					) : (
+						<ul>
+							{resolved.map((finding) => (
+								<li key={finding.rule.id}>
+									<Icon name="check" size={13} />
+									<span>
+										{finding.rule.looks_for}
+										<small>原版证据：{finding.signals[0]?.evidence || signalLabel(finding.signals[0].signal)}</small>
+									</span>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
+			)}
 			<div className="segmented compare-layout" role="group" aria-label="对照布局">
 				<button type="button" aria-pressed={pane === "both"} onClick={() => setPane("both")}>
 					并排
@@ -489,12 +506,19 @@ export function CompareBoard({
 				</button>
 			</div>
 			<div className={"compare-board layout-" + pane}>
-				<ComparePane title={"原版 · " + demo.original.label} assets={paired(demo.original.assets)} signals={originalSignals} report={before} />
+				<ComparePane
+					title={"原版 · " + demo.original.label}
+					assets={paired(demo.original.assets)}
+					signals={originalSignals}
+					report={before}
+					longTail={!core}
+				/>
 				<ComparePane
 					title={"本地化修订示例 · " + demo.localized.label}
 					assets={paired(demo.localized.assets)}
 					signals={localizedSignals}
 					report={after}
+					longTail={!core}
 				/>
 			</div>
 		</section>

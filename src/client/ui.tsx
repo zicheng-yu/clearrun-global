@@ -1,6 +1,14 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Level } from "../engine/creative/assess.ts";
-import { MARKETS, MARKET_LABEL, SEVERITY_LABEL, type Market, type Severity, type Verified } from "../shared/knowledge.ts";
+import {
+	SEVERITY_LABEL,
+	TARGET_MARKETS,
+	TARGET_MARKET_LABEL,
+	isCoreMarket,
+	type Severity,
+	type TargetMarket,
+	type Verified,
+} from "../shared/knowledge.ts";
 import { Icon } from "./Icon.tsx";
 
 export const LEVEL_LABEL: Record<Level, string> = { red: "建议修改后再投放", yellow: "建议投放前复核", green: "可考虑使用" };
@@ -23,15 +31,16 @@ export function VerifiedLabel({ value }: { value: Verified }) {
 	);
 }
 
-export function MarketSelect({ value, onChange }: { value: Market; onChange: (market: Market) => void }) {
+export function MarketSelect({ value, onChange }: { value: TargetMarket; onChange: (market: TargetMarket) => void }) {
 	return (
 		<label className="property">
 			<span>目标市场</span>
 			<span className="select-wrap market-select">
-				<select aria-label="目标市场" value={value} onChange={(e) => onChange(e.target.value as Market)}>
-					{MARKETS.map((m) => (
+				<select aria-label="目标市场" value={value} onChange={(e) => onChange(e.target.value as TargetMarket)}>
+					{TARGET_MARKETS.map((m) => (
 						<option key={m} value={m}>
-							{MARKET_LABEL[m]} · {m}
+							{TARGET_MARKET_LABEL[m]} · {m}
+							{isCoreMarket(m) ? "" : "（长尾二审）"}
 						</option>
 					))}
 				</select>

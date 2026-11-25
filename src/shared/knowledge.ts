@@ -10,6 +10,22 @@ export const MARKETS: readonly Market[] = ["US", "SG", "KR"];
 export const MARKET_LABEL: Record<Market, string> = { KR: "韩国", US: "美国", SG: "新加坡" };
 export const MARKET_FLAG: Record<Market, string> = { KR: "🇰🇷", US: "🇺🇸", SG: "🇸🇬" };
 
+/** Extended markets handled by Track 2/3 (Zhihu real-world evidence + Zhida long-tail audit) when outside L1 static rules. */
+export type LongTailMarket = "JP";
+export type TargetMarket = Market | LongTailMarket;
+export const TARGET_MARKETS: readonly TargetMarket[] = ["KR", "US", "SG", "JP"];
+export const TARGET_MARKET_LABEL: Record<TargetMarket, string> = { ...MARKET_LABEL, JP: "日本" };
+export const TARGET_MARKET_FLAG: Record<TargetMarket, string> = { ...MARKET_FLAG, JP: "🇯🇵" };
+export const isCoreMarket = (market: TargetMarket): market is Market => market === "KR" || market === "US" || market === "SG";
+
+export type Industry = "hardware" | "ecommerce" | "ai";
+export const INDUSTRIES: readonly Industry[] = ["hardware", "ecommerce", "ai"];
+export const INDUSTRY_LABEL: Record<Industry, string> = {
+	hardware: "消费电子 / 智能硬件",
+	ecommerce: "跨境电商 / 品牌独立站",
+	ai: "AI / SaaS 出海产品",
+};
+
 export type Segment = "developer" | "prosumer" | "consumer" | "enterprise" | "student";
 export const SEGMENTS: readonly Segment[] = ["developer", "prosumer", "consumer", "enterprise", "student"];
 export const SEGMENT_LABEL: Record<Segment, string> = {

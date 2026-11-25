@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import type { DetectedSignal, Health, ScanAsset, ScanSource } from "../shared/api.ts";
-import { DEMO_CASES } from "../shared/demo.ts";
-import type { Market } from "../shared/knowledge.ts";
+import { ALL_DEMO_CASES } from "../shared/demo.ts";
+import { isCoreMarket, type TargetMarket } from "../shared/knowledge.ts";
 import { imageToDataUrl, scan } from "./api.ts";
 import { knownScanSource } from "./origin.ts";
 import { Dialog, MarketSelect } from "./ui.tsx";
 
-const LIVE_PRESETS: Array<{ id: string; label: string; market: Market; copy: string; page: string }> = [
+const LIVE_PRESETS: Array<{ id: string; label: string; market: TargetMarket; copy: string; page: string }> = [
+	{
+		id: "jp-hardware",
+		label: "🇯🇵 日区硬件景品/药机法",
+		market: "JP",
+		copy: "顧客満足度 No.1！通常価格 ¥29,800 → 今だけ ¥9,800。\n着けるだけで不眠症を改善し、睡眠時無呼吸も自動ケア。",
+		page: "深圳智能穿戴团队筹备上线日本 Makuake 众筹与 Amazon JP，未取得医疗器械认证，No.1 无第三方调查出处，¥29,800 为首次发售划线价。",
+	},
 	{
 		id: "us-claim",
 		label: "🇺🇸 美区夸大宣称",
@@ -32,7 +39,7 @@ const LIVE_PRESETS: Array<{ id: string; label: string; market: Market; copy: str
 
 export interface UploadedMaterial {
 	title: string;
-	market: Market;
+	market: TargetMarket;
 	assets: ScanAsset[];
 	signals: DetectedSignal[];
 	source: ScanSource;
@@ -41,18 +48,18 @@ export interface UploadedMaterial {
 }
 
 interface ImportProps {
-	market: Market;
+	market: TargetMarket;
 	mode?: Health["scan"];
 	serviceError?: string;
 	initial?: UploadedMaterial;
 	demoId: string;
-	onDemo: (id: string, market: Market) => void;
+	onDemo: (id: string, market: TargetMarket) => void;
 	onClose: () => void;
-	onResult: (material: UploadedMaterial, market: Market) => void;
+	onResult: (material: UploadedMaterial, market: TargetMarket) => void;
 }
 
 export function MaterialImport({ market, mode, serviceError, initial, demoId, onDemo, onClose, onResult }: ImportProps) {
-	const [target, setTarget] = useState(market);
+	const [target, setTarget] = useState<TargetMarket>(market);
 	const [example, setExample] = useState(demoId);
 	const [file, setFile] = useState<File>();
 	const [savedImage, setSavedImage] = useState(() => initial?.assets.find((a) => a.kind === "image"));
@@ -74,7 +81,7 @@ export function MaterialImport({ market, mode, serviceError, initial, demoId, on
 		setPreviewUrl(url);
 		return () => URL.revokeObjectURL(url);
 	}, [file]);
-	const demoOnly = mode === "offline" && !initial;
+	const demoOnly = mode === "offline" && !initial && isCoreMarket(target);
 	const acceptImage = (next?: File) => {
 		if (next && /^image\/(png|jpeg|webp)$/i.test(next.type)) {
 			setFile(next);
@@ -104,7 +111,9 @@ export function MaterialImport({ market, mode, serviceError, initial, demoId, on
 	};
 
 	const run = async () => {
-		if (request.current || mode !== "live") return;
+		if (request.current) return;
+		const longTailDirect = !isCoreMarket(target) && mode !== "live";
+		if (!longTailDirect && mode !== "live") return;
 		const controller = new AbortController();
 		request.current = controller;
 		setBusy(true);
@@ -117,9 +126,13 @@ export function MaterialImport({ market, mode, serviceError, initial, demoId, on
 			if (page.trim()) assets.push({ id: "page", kind: "page", label: "落地页备注", content: page.trim() });
 			if (!assets.length) throw new Error("请添加一张图片或填写一段文字。");
 			if (controller.signal.aborted) return;
+			const title = file?.name ?? savedImage?.label ?? (copy.trim().split(/\r?\n/)[0]?.slice(0, 32) || "落地页素材");
+			if (longTailDirect) {
+				onResult({ title, market: target, assets, signals: [], source: "offline" }, target);
+				return;
+			}
 			const response = await scan({ markets: [target], assets }, controller.signal);
 			if (!controller.signal.aborted) {
-				const title = file?.name ?? savedImage?.label ?? (copy.trim().split(/\r?\n/)[0]?.slice(0, 32) || "落地页素材");
 				onResult(
 					{
 						title,
@@ -157,7 +170,7 @@ export function MaterialImport({ market, mode, serviceError, initial, demoId, on
 					{demoOnly && (
 						<fieldset className="example-options">
 							<legend>选择示例素材</legend>
-							{DEMO_CASES.map((d) => (
+							{ALL_DEMO_CASES.map((d) => (
 								<label key={d.id}>
 									<input
 										type="radio"
@@ -177,13 +190,15 @@ export function MaterialImport({ market, mode, serviceError, initial, demoId, on
 						<p className="notice">
 							{serviceError
 								? "检测服务暂时不可用。"
-								: mode === "offline"
-									? "离线演示使用预置检测信号。上传自有素材需要实时检测服务。"
-									: "正在连接检测服务…"}
+								: !isCoreMarket(target)
+									? "日本属长尾市场，无需视觉模型密钥，提交后可直接进入轨道 2/3 知乎实测与直答二审。"
+									: mode === "offline"
+										? "离线演示使用预置检测信号。上传自有素材需要实时检测服务。"
+										: "正在连接检测服务…"}
 						</p>
 					)}
 					{!demoOnly && (
-						<fieldset disabled={mode !== "live"} className="import-fields">
+						<fieldset disabled={mode !== "live" && isCoreMarket(target)} className="import-fields">
 							<div className="live-presets" aria-label="现场实测快捷样例">
 								<span className="minor-label">现场实测一键填入</span>
 								<div className="choices">
@@ -257,7 +272,7 @@ export function MaterialImport({ market, mode, serviceError, initial, demoId, on
 									value={page}
 									onChange={(e) => setPage(e.target.value)}
 									maxLength={4000}
-									placeholder="例如隐私政策语言、数据存储地区、推荐语来源"
+									placeholder="例如医疗/认证资质、隐私政策语言、数据存储地区、推荐语来源"
 									rows={2}
 								/>
 							</label>
@@ -278,8 +293,8 @@ export function MaterialImport({ market, mode, serviceError, initial, demoId, on
 					<button type="button" className="button" onClick={onClose}>
 						{busy ? "取消检查" : "关闭"}
 					</button>
-					<button type="submit" className="button primary" disabled={(!demoOnly && mode !== "live") || busy}>
-						{busy ? "检查中…" : demoOnly ? "开始示例预检" : "开始预检"}
+					<button type="submit" className="button primary" disabled={(!demoOnly && mode !== "live" && isCoreMarket(target)) || busy}>
+						{busy ? "检查中…" : demoOnly ? "开始示例预检" : !isCoreMarket(target) && mode !== "live" ? "进入知乎长尾二审" : "开始预检"}
 					</button>
 				</div>
 			</form>

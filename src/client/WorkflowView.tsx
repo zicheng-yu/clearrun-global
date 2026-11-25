@@ -1,29 +1,29 @@
-import { knowledge, type Market } from "../shared/knowledge.ts";
+import { knowledge, type TargetMarket } from "../shared/knowledge.ts";
 import { SIGNAL_IDS } from "../shared/signals.ts";
 import { Icon } from "./Icon.tsx";
 
 interface Props {
 	onInput: () => void;
-	onCase: (id: string, market: Market) => void;
+	onCase: (id: string, market: TargetMarket) => void;
 	onPlan: () => void;
 	onSingapore: () => void;
 }
 
 const STEPS = [
 	["输入", "素材与目标市场"],
-	["预检", "信号与当地规则"],
-	["修订对照", "原稿与本地化版本"],
+	["轨道 1 预检", "受控信号与硬规则"],
+	["轨道 2/3 二审", "知乎实测与直答兜底"],
 	["排期输出", "推荐周与撞档原因"],
 ] as const;
 
 export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 	const archNodes = [
-		["多模态素材", "海报 · 关键帧 · 文案 · 隐私页"],
-		["受控感知", `${SIGNAL_IDS.length} 类词表信号 · 不做风险臆断`],
-		["确定性规则库", `${knowledge.rules.length} 条规则 · ${knowledge.cases.length} 个真实出处`],
-		["档期压力引擎", `${knowledge.calendar.length} 个三国节点 · 本地 0ms 重算`],
+		["多模态素材", "海报 · 关键帧 · 文案 · 资质页"],
+		["轨道 1 · 受控感知与确定性规则库", `${SIGNAL_IDS.length} 类词表 · ${knowledge.rules.length} 条规则 · 0 幻觉拦截`],
+		["轨道 2/3 · 知乎三轨二审", "知乎实测 × 全网事实 × 直答流式兜底"],
+		["0ms 档期压力引擎", `${knowledge.calendar.length} 个三国节点 · 正交阻断与错峰`],
 	] as const;
-	const cases: Array<{ id: string; code: Market; name: string; tag: string; thumb?: string; text: string; open: () => void }> = [
+	const cases: Array<{ id: string; code: TargetMarket; name: string; tag: string; thumb?: string; text: string; open: () => void }> = [
 		{
 			id: "kr",
 			code: "KR",
@@ -32,6 +32,14 @@ export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 			thumb: "/demo/iphone-air-global.jpg",
 			text: "iPhone Air 官网主视觉：全球版捏住机身的手指，韩国版删掉了",
 			open: () => onCase("kr-kv", "KR"),
+		},
+		{
+			id: "jp",
+			code: "JP",
+			name: "日本",
+			tag: "知乎长尾二审",
+			text: "深圳智能硬件出海日本：L1 静态规则未覆盖，拉起知乎实测与直答揪出《景品表示法》《薬機法》三大红线",
+			open: () => onCase("jp-hardware", "JP"),
 		},
 		{
 			id: "us",
@@ -63,10 +71,10 @@ export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 	return (
 		<div className="workspace-page overview">
 			<header>
-				<p className="context-line">ClearRun 出海版</p>
+				<p className="context-line">Landfall · 知乎黑客松 S3</p>
 				<h1>出海宣发预检</h1>
 				<p className="lead">
-					给出海的 AI 产品做上线前检查：先确认宣传素材在目标市场能不能用，再为每个市场找一个不撞档、不踩敏感日的发布周。
+					确定性规则守底线，知乎实测看语境，直答 Agent 补盲区：上线前确认宣传物料在目标市场能不能用，再为每个市场找一个不撞档、不踩敏感日的发布周。
 				</p>
 			</header>
 			<ol className="arch-strip" aria-label="核心工作原理">
@@ -83,7 +91,7 @@ export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 						宣
 					</span>
 					<strong>素材预检</strong>
-					<span className="entry-text">选择目标市场，找出风险并对照改稿。</span>
+					<span className="entry-text">先过硬规则，再用知乎实测与直答排查长尾盲区。</span>
 					<span className="entry-go">
 						新建预检 <Icon name="arrow" size={15} />
 					</span>
@@ -130,8 +138,7 @@ export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 				</div>
 			</section>
 			<p className="overview-note">
-				模型只识别素材里的信号，风险由知识库判定。目前收录 {knowledge.rules.length} 条市场规则、{knowledge.cases.length} 个案例和{" "}
-				{knowledge.calendar.length} 个日历事件。韩国示例取自 Apple 官网的真实素材，其余示例中的 Mira Agent 是虚构产品。
+				轨道 1 收录 {knowledge.rules.length} 条市场规则、{knowledge.cases.length} 个案例与 {knowledge.calendar.length} 个日历事件；长尾市场与规则外盲区由知乎开放平台检索与直答二审兜底。韩国示例取自 Apple 官网真实素材，LumaRing 与 Mira Agent 为虚构演示产品。
 			</p>
 		</div>
 	);
