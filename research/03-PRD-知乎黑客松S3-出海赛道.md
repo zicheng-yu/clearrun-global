@@ -263,13 +263,13 @@ Cloudflare Workers 原生 `fetch()` 可直接调用，**零额外服务器运维
 
 ### Milestone 3｜体验加分 & 人气冲刺
 - [x] 排期页上线 `GET /api/zhihu/radar`「知乎热榜 & 实时事件雷达」（补全 **Beat 4** 亮点）。
-- [ ] 一键导出「多市场出海宣发体检单（Markdown / 分享卡片）」。
-- [ ] 拿到赛事 `ZHIHU_OAUTH_APP_ID` / `ZHIHU_OAUTH_APP_KEY` 后，填环境变量联调已搭好的 OAuth 登录骨架并验证登录态保存体检记录。
-- [ ] （可选彩蛋）接入知乎知识库 API（`POST /api/v1/knowledge/search`），支持加载团队品牌出海规范库。
+- [x] 一键导出「多市场出海宣发体检单（Markdown / 可分享卡片）」（手动复制 + 下载 `.md`，绝不自动发帖至知乎）。
+- [x] 上线「出海预检历史记录」（`/api/history` D1 云端同步 + 免登录本机暂存降级，按 `zhihu_uid` 隔离读写）；*(待办外部动作)* 拿到赛事 `ZHIHU_OAUTH_APP_ID` / `ZHIHU_OAUTH_APP_KEY` 后填环境变量实机联调。
+- [x] 接入知乎知识库 API（`GET /api/v1/knowledge/bases` & `POST /api/v1/knowledge/search`），支持加载与检索团队私有品牌出海规范库。
 
 ### Milestone 4｜提交打包与路演彩排
-- [ ] 独立新域名生产部署验证（密钥不泄露、错误降级友好、OAuth 授权/退出实测通过、免登录流程畅通）。
-- [ ] 按官方 6 大要素撰写《产品说明计划书》（含底层引擎复用如实披露）。
+- [ ] *(待办外部动作)* 独立新域名 `landfall.zichengyu.com` 生产部署验证（密钥不泄露、错误降级友好、OAuth 授权/退出实测通过、免登录流程畅通）。
+- [x] 已按官方 6 大要素起草《产品说明计划书》（`research/04-产品说明计划书-Landfall.md`，含底层引擎复用如实披露）；部署上线后补齐真实体验链接与截图即可定稿。
 - [ ] 录制 2–3 分钟高清演示视频（按 Beat 1–4 剪辑）。
 
 ### 砍需求保护线（如果中途时间紧张）

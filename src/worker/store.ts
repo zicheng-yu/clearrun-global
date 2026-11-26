@@ -163,3 +163,8 @@ export async function listScanHistory(db: D1Database, zhihuUid: string, limit = 
 		createdAt: row.created_at,
 	}));
 }
+
+export async function deleteScanHistory(db: D1Database, id: string, zhihuUid: string): Promise<void> {
+	await ensureSchema(db);
+	await db.prepare("DELETE FROM scan_history WHERE id = ?1 AND zhihu_uid = ?2").bind(id, zhihuUid).run();
+}

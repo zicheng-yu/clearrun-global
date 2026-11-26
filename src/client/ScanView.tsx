@@ -2,10 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { assess, type MarketAssessment } from "../engine/creative/assess.ts";
 import type { DetectedSignal, Health, ScanAsset, ScanSource } from "../shared/api.ts";
 import { PRODUCT, type AnyDemoCase } from "../shared/demo.ts";
+import type { ScanHistorySummary } from "../shared/history.ts";
 import { MARKET_LABEL, TARGET_MARKET_LABEL, isCoreMarket, type Market, type TargetMarket } from "../shared/knowledge.ts";
 import { recheckSignalsAfterTextRewrite, type RewriteResponse } from "../shared/rewrite.ts";
+import type { ZhihuEvidenceResponse } from "../shared/zhihu.ts";
 import { scan } from "./api.ts";
 import { BaselineCompareDialog } from "./BaselineCompareDialog.tsx";
+import { ExportReportDialog } from "./ExportReportDialog.tsx";
 import { buildLaunchHandoff, type LaunchHandoff } from "./handoff.ts";
 import { Icon } from "./Icon.tsx";
 import type { UploadedMaterial } from "./MaterialImport.tsx";
@@ -124,12 +127,18 @@ interface ScanProps {
 	onRevise: () => void;
 	onPlanLaunch: (handoff: LaunchHandoff) => void;
 	onAdoptRewrite?: (material: UploadedMaterial, market: TargetMarket) => void;
+	onSaveHistory?: (entry: { title: string; market: TargetMarket; summary: ScanHistorySummary }) => Promise<void> | void;
 }
 
-export function ScanView({ demo, own, market, mode, onMarketChange, onImport, onRevise, onPlanLaunch, onAdoptRewrite }: ScanProps) {
+export function ScanView({ demo, own, market, mode, onMarketChange, onImport, onRevise, onPlanLaunch, onAdoptRewrite, onSaveHistory }: ScanProps) {
 	const [variant, setVariant] = useState<Variant>("original");
 	const [compare, setCompare] = useState(false);
 	const [baselineOpen, setBaselineOpen] = useState(false);
+	const [exportOpen, setExportOpen] = useState(false);
+	const [savedHint, setSavedHint] = useState(false);
+	const [latestEvidence, setLatestEvidence] = useState<ZhihuEvidenceResponse>();
+	const [latestAudit, setLatestAudit] = useState<{ answer: string; source?: "live" | "snapshot"; model?: string }>();
+	const [latestRewrite, setLatestRewrite] = useState<RewriteResponse>();
 	const [adopting, setAdopting] = useState(false);
 	const [localOwn, setLocalOwn] = useState<UploadedMaterial>();
 	const [attempt, setAttempt] = useState(0);
@@ -385,9 +394,44 @@ export function ScanView({ demo, own, market, mode, onMarketChange, onImport, on
 							返回单版预检
 						</button>
 					)}
-					<button type="button" className="button baseline-trigger" onClick={() => setBaselineOpen(true)}>
-						对照：直接问通用大模型
-					</button>
+					<div className="toolbar-extras">
+						<button type="button" className="button" onClick={() => setBaselineOpen(true)}>
+							对照：直接问通用大模型
+						</button>
+						<button type="button" className="button" onClick={() => setExportOpen(true)}>
+							导出体检单
+						</button>
+						{onSaveHistory && (
+							<button
+								type="button"
+								className="button"
+								onClick={() => {
+									void Promise.resolve(
+										onSaveHistory({
+											title,
+											market,
+											summary: {
+												market,
+												industry,
+												...(report ? { score: report.score } : {}),
+												findingsCount: report?.findings.length ?? 0,
+												ruleIds: l1RuleIds,
+												source,
+												...(!activeOwn ? { demoId: demo.id } : {}),
+												...(copyText ? { copySnippet: copyText.slice(0, 400) } : {}),
+												...(pageText ? { pageSnippet: pageText.slice(0, 400) } : {}),
+											},
+										}),
+									).then(() => {
+										setSavedHint(true);
+										setTimeout(() => setSavedHint(false), 2000);
+									});
+								}}
+							>
+								{savedHint ? "已保存记录" : "保存体检记录"}
+							</button>
+						)}
+					</div>
 				</div>
 			</div>
 			{!coreMarket ? (
@@ -506,6 +550,7 @@ export function ScanView({ demo, own, market, mode, onMarketChange, onImport, on
 					adopting={adopting}
 					adoptedMessage={activeOwn?.adoptedMessage}
 					onAdopt={(rewrite) => void handleAdoptRewrite(rewrite)}
+					onRewriteGenerated={setLatestRewrite}
 				/>
 			)}
 			<ZhihuTrackPanel
@@ -516,6 +561,8 @@ export function ScanView({ demo, own, market, mode, onMarketChange, onImport, on
 				page={pageText}
 				signals={signalIds}
 				l1RuleIds={l1RuleIds}
+				onEvidenceLoaded={setLatestEvidence}
+				onAuditUpdated={setLatestAudit}
 			/>
 			{baselineOpen && (
 				<BaselineCompareDialog
@@ -526,6 +573,28 @@ export function ScanView({ demo, own, market, mode, onMarketChange, onImport, on
 					page={pageText}
 					report={report}
 					onClose={() => setBaselineOpen(false)}
+				/>
+			)}
+			{exportOpen && (
+				<ExportReportDialog
+					input={{
+						title,
+						product: activeOwn ? undefined : (demo.product ?? PRODUCT),
+						market,
+						industry,
+						source,
+						model,
+						copy: copyText,
+						page: pageText,
+						report,
+						marketReports,
+						evidence: latestEvidence,
+						auditAnswer: latestAudit?.answer,
+						auditSource: latestAudit?.source,
+						auditModel: latestAudit?.model,
+						rewrite: latestRewrite,
+					}}
+					onClose={() => setExportOpen(false)}
 				/>
 			)}
 		</div>

@@ -84,3 +84,46 @@ export interface ZhihuAuthState {
 	authenticated: boolean;
 	user?: ZhihuOAuthUser;
 }
+
+export type ZhihuKnowledgeRecallScope = "personal" | "subscription" | "public";
+
+export interface ZhihuKnowledgeBase {
+	/** Preserved as decimal string per official Zhihu Knowledge API contract. */
+	knowledgeBaseId: string;
+	name: string;
+	relation: string;
+	isDefault: boolean;
+	visibility: string;
+	contentCount: number;
+	updatedAt?: string;
+	description?: string;
+}
+
+export interface ZhihuKnowledgeBasesResponse {
+	source: "live" | "snapshot";
+	reason?: "unconfigured" | "rate_limited" | "upstream_error";
+	items: ZhihuKnowledgeBase[];
+}
+
+export interface ZhihuKnowledgeHit {
+	recallContentId: string;
+	knowledgeBaseId?: string;
+	title: string;
+	/** Ordered chunks preserved as array[string] per official spec (never lossily concatenated). */
+	content: string[];
+	originUrl?: string;
+}
+
+export interface ZhihuKnowledgeSearchRequest {
+	query: string;
+	knowledgeBaseIds?: string[];
+	recallScopes?: ZhihuKnowledgeRecallScope[];
+	limit?: number;
+}
+
+export interface ZhihuKnowledgeSearchResponse {
+	source: "live" | "snapshot";
+	reason?: "unconfigured" | "rate_limited" | "upstream_error";
+	query: string;
+	items: ZhihuKnowledgeHit[];
+}

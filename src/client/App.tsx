@@ -1,16 +1,39 @@
 import { useEffect, useState } from "react";
 import type { Health } from "../shared/api.ts";
 import { ALL_DEMO_CASES, DEMO_CASES, PRODUCT, findDemoCase } from "../shared/demo.ts";
+import type { ScanHistoryItem, ScanHistorySummary } from "../shared/history.ts";
 import { knowledge, type TargetMarket } from "../shared/knowledge.ts";
 import { SIGNAL_IDS } from "../shared/signals.ts";
 import type { ZhihuAuthState, ZhihuRadarResponse } from "../shared/zhihu.ts";
-import { fetchZhihuAuth, fetchZhihuRadar, logoutZhihu, useJson } from "./api.ts";
+import { deleteCloudHistory, fetchHistory, fetchZhihuAuth, fetchZhihuRadar, logoutZhihu, saveCloudHistory, useJson } from "./api.ts";
+import { HistoryDialog } from "./HistoryDialog.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { LaunchView } from "./LaunchView.tsx";
 import { MaterialImport, type MaterialPrefill, type UploadedMaterial } from "./MaterialImport.tsx";
 import { ScanView, type LaunchHandoff } from "./ScanView.tsx";
 import { Dialog } from "./ui.tsx";
 import { WorkflowView } from "./WorkflowView.tsx";
+
+const LOCAL_HISTORY_KEY = "landfall_scan_history_v1";
+
+function loadLocalHistory(): ScanHistoryItem[] {
+	try {
+		const raw = localStorage.getItem(LOCAL_HISTORY_KEY);
+		if (!raw) return [];
+		const parsed = JSON.parse(raw);
+		return Array.isArray(parsed) ? (parsed as ScanHistoryItem[]).slice(0, 20) : [];
+	} catch {
+		return [];
+	}
+}
+
+function saveLocalHistory(items: ScanHistoryItem[]): void {
+	try {
+		localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(items.slice(0, 20)));
+	} catch {
+		// Ignore quota or privacy-mode storage errors
+	}
+}
 
 type View = "overview" | "creative" | "launch";
 const VIEW_LABEL: Record<View, string> = { overview: "宣发流程", creative: "素材预检", launch: "发布排期" };
@@ -30,12 +53,14 @@ interface NavigationProps {
 	view: View;
 	materialId: string;
 	upload?: UploadedMaterial;
+	historyCount: number;
 	onView: (view: View) => void;
 	onMaterial: (id: string) => void;
+	onHistory: () => void;
 	onInfo: () => void;
 }
 
-function Navigation({ view, materialId, upload, onView, onMaterial, onInfo }: NavigationProps) {
+function Navigation({ view, materialId, upload, historyCount, onView, onMaterial, onHistory, onInfo }: NavigationProps) {
 	return (
 		<div className="nav-content">
 			<div className="brand">
@@ -90,6 +115,10 @@ function Navigation({ view, materialId, upload, onView, onMaterial, onInfo }: Na
 				</nav>
 			)}
 			<div className="nav-foot">
+				<button className="nav-link" title="体检历史" onClick={onHistory}>
+					<Icon name="page" />
+					<span>体检历史{historyCount > 0 ? ` (${historyCount})` : ""}</span>
+				</button>
 				<button className="nav-link" title="工作台信息" onClick={onInfo}>
 					<Icon name="info" />
 					工作台信息
@@ -170,7 +199,9 @@ export function App() {
 	const [reviewRun, setReviewRun] = useState(0);
 	const [upload, setUpload] = useState<UploadedMaterial>();
 	const [importPrefill, setImportPrefill] = useState<MaterialPrefill>();
-	const [modal, setModal] = useState<"navigation" | "info" | "import" | "revise" | null>(null);
+	const [historyItems, setHistoryItems] = useState<ScanHistoryItem[]>(loadLocalHistory);
+	const [historyStorage, setHistoryStorage] = useState<"cloud" | "local">("local");
+	const [modal, setModal] = useState<"navigation" | "info" | "history" | "import" | "revise" | null>(null);
 	const [creativeReady, setCreativeReady] = useState(() => fromUrl() === "creative");
 	const [planner, setPlanner] = useState<{ revision: number; handoff?: LaunchHandoff } | null>(() =>
 		fromUrl() === "launch" ? { revision: 0 } : null,
@@ -185,6 +216,24 @@ export function App() {
 			.catch(() => undefined);
 		return () => controller.abort();
 	}, []);
+
+	useEffect(() => {
+		if (!auth?.authenticated) {
+			setHistoryStorage("local");
+			setHistoryItems(loadLocalHistory());
+			return;
+		}
+		const controller = new AbortController();
+		fetchHistory(controller.signal)
+			.then((res) => {
+				if (!controller.signal.aborted && res?.authenticated) {
+					setHistoryStorage("cloud");
+					setHistoryItems(res.items);
+				}
+			})
+			.catch(() => undefined);
+		return () => controller.abort();
+	}, [auth?.authenticated]);
 
 	useEffect(() => {
 		if (view !== "launch" || radar) return;
@@ -227,6 +276,7 @@ export function App() {
 		view,
 		materialId,
 		upload,
+		historyCount: historyItems.length,
 		onView: open,
 		onMaterial: (id) => {
 			const picked = findDemoCase(id);
@@ -240,6 +290,7 @@ export function App() {
 			setMaterialId(id);
 			open("creative");
 		},
+		onHistory: () => setModal("history"),
 		onInfo: () => setModal("info"),
 	};
 	const demo = findDemoCase(materialId) ?? DEMO_CASES[0];
@@ -250,6 +301,53 @@ export function App() {
 		setReviewRun((n) => n + 1);
 		setPlanner(null);
 		open("creative");
+	};
+	const handleSaveHistory = async (entry: { title: string; market: TargetMarket; summary: ScanHistorySummary }) => {
+		if (auth?.authenticated) {
+			const saved = await saveCloudHistory(entry).catch(() => undefined);
+			if (saved) {
+				setHistoryStorage("cloud");
+				setHistoryItems((prev) => [saved, ...prev.filter((p) => p.id !== saved.id)].slice(0, 20));
+				return;
+			}
+		}
+		const localItem: ScanHistoryItem = {
+			id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : String(Date.now()),
+			title: entry.title,
+			market: entry.market,
+			summary: entry.summary,
+			createdAt: Math.floor(Date.now() / 1000),
+		};
+		setHistoryItems((prev) => {
+			const next = [localItem, ...prev].slice(0, 20);
+			saveLocalHistory(next);
+			return next;
+		});
+	};
+	const handleDeleteHistory = async (id: string) => {
+		if (historyStorage === "cloud" && auth?.authenticated) {
+			await deleteCloudHistory(id).catch(() => undefined);
+		}
+		setHistoryItems((prev) => {
+			const next = prev.filter((item) => item.id !== id);
+			if (historyStorage === "local") saveLocalHistory(next);
+			return next;
+		});
+	};
+	const handleOpenHistory = (item: ScanHistoryItem) => {
+		setModal(null);
+		if (item.summary.demoId && findDemoCase(item.summary.demoId)) {
+			startReview(item.summary.demoId, item.market);
+			return;
+		}
+		setImportPrefill({
+			title: item.title,
+			market: item.market,
+			industry: item.summary.industry ?? "hardware",
+			copy: item.summary.copySnippet ?? "",
+			page: item.summary.pageSnippet ?? "",
+		});
+		setModal("import");
 	};
 	const handleLogout = async () => {
 		await logoutZhihu().catch(() => undefined);
@@ -357,6 +455,7 @@ export function App() {
 									setUpload({ ...next, market: target });
 									startReview("upload", target);
 								}}
+								onSaveHistory={handleSaveHistory}
 								onPlanLaunch={(handoff) => {
 									setPlanner((p) => ({ revision: (p?.revision ?? 0) + 1, handoff }));
 									open("launch");
@@ -375,6 +474,16 @@ export function App() {
 				<Dialog title="工作台导航" onClose={() => setModal(null)}>
 					<Navigation {...nav} />
 				</Dialog>
+			)}
+			{modal === "history" && (
+				<HistoryDialog
+					items={historyItems}
+					storage={historyStorage}
+					oauthConfigured={auth?.configured}
+					onOpenItem={handleOpenHistory}
+					onDeleteItem={(id) => void handleDeleteHistory(id)}
+					onClose={() => setModal(null)}
+				/>
 			)}
 			{modal === "info" && <WorkspaceInfo health={health.data} auth={auth} error={health.error} onClose={() => setModal(null)} />}
 			{(modal === "import" || modal === "revise") && (

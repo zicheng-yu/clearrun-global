@@ -201,27 +201,15 @@ export function createZhihuOAuthRoutes(fetcher: FetchLike = fetch) {
 
 	auth.get("/me", async (c: Context<{ Bindings: Env }>) => {
 		const configured = Boolean(oauthConfigFor(c.env));
-		const sessionId = readCookie(c.req.header("cookie"), SESSION_COOKIE);
-		if (!sessionId || !c.env.DB) {
+		const resolved = await resolveOAuthSession(c);
+		if (!resolved) {
+			const hadCookie = Boolean(readCookie(c.req.header("cookie"), SESSION_COOKIE));
+			if (hadCookie) c.header("Set-Cookie", `${SESSION_COOKIE}=; ${cookieAttrs(c.req.url, 0)}`);
 			const body: ZhihuAuthState = { configured, authenticated: false };
 			return c.json(body, 200, { "Cache-Control": "no-store" });
 		}
-		const session = await getOAuthSession(c.env.DB, sessionId);
-		if (!session) {
-			c.header("Set-Cookie", `${SESSION_COOKIE}=; ${cookieAttrs(c.req.url, 0)}`);
-			const body: ZhihuAuthState = { configured, authenticated: false };
-			return c.json(body, 200, { "Cache-Control": "no-store" });
-		}
-		try {
-			const user = JSON.parse(session.profileJson) as ZhihuOAuthUser;
-			const body: ZhihuAuthState = { configured, authenticated: true, user };
-			return c.json(body, 200, { "Cache-Control": "no-store" });
-		} catch {
-			await deleteOAuthSession(c.env.DB, sessionId);
-			c.header("Set-Cookie", `${SESSION_COOKIE}=; ${cookieAttrs(c.req.url, 0)}`);
-			const body: ZhihuAuthState = { configured, authenticated: false };
-			return c.json(body, 200, { "Cache-Control": "no-store" });
-		}
+		const body: ZhihuAuthState = { configured, authenticated: true, user: resolved.user };
+		return c.json(body, 200, { "Cache-Control": "no-store" });
 	});
 
 	auth.post("/logout", async (c) => {
@@ -234,4 +222,21 @@ export function createZhihuOAuthRoutes(fetcher: FetchLike = fetch) {
 	});
 
 	return auth;
+}
+
+/** Resolves the currently signed-in Zhihu OAuth session from the HttpOnly session cookie (returns undefined if anonymous/expired). */
+export async function resolveOAuthSession(
+	c: Context<{ Bindings: Env }>,
+): Promise<{ sessionId: string; zhihuUid: string; user: ZhihuOAuthUser } | undefined> {
+	const sessionId = readCookie(c.req.header("cookie"), SESSION_COOKIE);
+	if (!sessionId || !c.env.DB) return undefined;
+	const session = await getOAuthSession(c.env.DB, sessionId);
+	if (!session) return undefined;
+	try {
+		const user = JSON.parse(session.profileJson) as ZhihuOAuthUser;
+		return { sessionId: session.sessionId, zhihuUid: session.zhihuUid, user };
+	} catch {
+		await deleteOAuthSession(c.env.DB, sessionId);
+		return undefined;
+	}
 }

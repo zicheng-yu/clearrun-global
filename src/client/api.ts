@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react";
 import type { ScanAsset, ScanRequest, ScanResponse } from "../shared/api.ts";
 import type { FetchUrlResponse } from "../shared/fetch-url.ts";
+import type { HistoryListResponse, ScanHistoryItem, ScanHistorySummary } from "../shared/history.ts";
 import type { TargetMarket } from "../shared/knowledge.ts";
 import type { RewriteRequest, RewriteResponse } from "../shared/rewrite.ts";
-import type { ZhihuAuditRequest, ZhihuAuthState, ZhihuEvidenceResponse, ZhihuRadarResponse } from "../shared/zhihu.ts";
+import type {
+	ZhihuAuditRequest,
+	ZhihuAuthState,
+	ZhihuEvidenceResponse,
+	ZhihuKnowledgeBasesResponse,
+	ZhihuKnowledgeSearchRequest,
+	ZhihuKnowledgeSearchResponse,
+	ZhihuRadarResponse,
+} from "../shared/zhihu.ts";
 
 async function errorMessage(response: Response): Promise<string> {
 	const body = (await response.json().catch(() => ({}))) as { message?: string };
@@ -154,6 +163,57 @@ export async function fetchZhihuRadar(signal?: AbortSignal): Promise<ZhihuRadarR
 	const data = (await response.json().catch(() => undefined)) as Partial<ZhihuRadarResponse> | undefined;
 	if (!data || !Array.isArray(data.items)) return undefined;
 	return data as ZhihuRadarResponse;
+}
+
+export async function fetchZhihuKnowledgeBases(signal?: AbortSignal): Promise<ZhihuKnowledgeBasesResponse | undefined> {
+	const response = await fetch("/api/zhihu/knowledge/bases", { signal });
+	if (!response.ok) return undefined;
+	const data = (await response.json().catch(() => undefined)) as Partial<ZhihuKnowledgeBasesResponse> | undefined;
+	if (!data || !Array.isArray(data.items)) return undefined;
+	return data as ZhihuKnowledgeBasesResponse;
+}
+
+export async function searchZhihuKnowledge(
+	request: ZhihuKnowledgeSearchRequest,
+	signal?: AbortSignal,
+): Promise<ZhihuKnowledgeSearchResponse> {
+	const response = await fetch("/api/zhihu/knowledge/search", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(request),
+		signal,
+	});
+	if (!response.ok) throw new Error(await errorMessage(response));
+	const data = (await response.json().catch(() => undefined)) as Partial<ZhihuKnowledgeSearchResponse> | undefined;
+	if (!data || !Array.isArray(data.items)) {
+		throw new Error("知乎知识库检索返回格式异常。");
+	}
+	return data as ZhihuKnowledgeSearchResponse;
+}
+
+export async function fetchHistory(signal?: AbortSignal): Promise<HistoryListResponse | undefined> {
+	const response = await fetch("/api/history", { signal });
+	if (!response.ok) return undefined;
+	const data = (await response.json().catch(() => undefined)) as Partial<HistoryListResponse> | undefined;
+	if (!data || !Array.isArray(data.items) || typeof data.authenticated !== "boolean") return undefined;
+	return data as HistoryListResponse;
+}
+
+export async function saveCloudHistory(payload: { title: string; market: TargetMarket; summary: ScanHistorySummary }): Promise<ScanHistoryItem | undefined> {
+	const response = await fetch("/api/history", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(payload),
+	});
+	if (!response.ok) return undefined;
+	const data = (await response.json().catch(() => undefined)) as Partial<ScanHistoryItem> | undefined;
+	if (!data || typeof data.id !== "string") return undefined;
+	return data as ScanHistoryItem;
+}
+
+export async function deleteCloudHistory(id: string): Promise<boolean> {
+	const response = await fetch(`/api/history/${encodeURIComponent(id)}`, { method: "DELETE" });
+	return response.ok;
 }
 
 export async function fetchZhihuAuth(signal?: AbortSignal): Promise<ZhihuAuthState | undefined> {

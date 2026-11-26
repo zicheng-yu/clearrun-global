@@ -9,7 +9,15 @@
  *   Chosun Ilbo, etc.).
  */
 import type { Industry, TargetMarket } from "./knowledge.ts";
-import type { ZhihuAuditRequest, ZhihuContentItem, ZhihuEvidenceResponse, ZhihuHotItem, ZhihuRadarResponse } from "./zhihu.ts";
+import type {
+	ZhihuAuditRequest,
+	ZhihuContentItem,
+	ZhihuEvidenceResponse,
+	ZhihuHotItem,
+	ZhihuKnowledgeBasesResponse,
+	ZhihuKnowledgeSearchResponse,
+	ZhihuRadarResponse,
+} from "./zhihu.ts";
 
 export function buildEvidenceQueries(market: TargetMarket, signals: string[], queryHint?: string): { zhihuQuery: string; globalQuery: string } {
 	const hint = queryHint?.trim();
@@ -324,5 +332,57 @@ export function snapshotRadar(reason: ZhihuRadarResponse["reason"]): ZhihuRadarR
 				relevanceTag: "科技热度挤占",
 			},
 		],
+	};
+}
+
+export function snapshotKnowledgeBases(reason: ZhihuKnowledgeBasesResponse["reason"]): ZhihuKnowledgeBasesResponse {
+	return {
+		source: "snapshot",
+		reason,
+		items: [
+			{
+				knowledgeBaseId: "demo-brand-playbook",
+				name: "【演示快照】品牌出海合规红线与法务规范库",
+				relation: "created",
+				isDefault: true,
+				visibility: "private",
+				contentCount: 3,
+				description: "配置 ZHIHU_ACCESS_SECRET 后将实时拉取当前账号的知乎知识库列表（GET /api/v1/knowledge/bases）。",
+			},
+		],
+	};
+}
+
+export function snapshotKnowledgeSearch(query: string, reason: ZhihuKnowledgeSearchResponse["reason"]): ZhihuKnowledgeSearchResponse {
+	const isJp = /(日本|JP|景品|薬機|药机|不眠|No\.?1|Makuake)/i.test(query);
+	return {
+		source: "snapshot",
+		reason,
+		query,
+		items: isJp
+			? [
+					{
+						recallContentId: "demo-kb-jp-1",
+						knowledgeBaseId: "demo-brand-playbook",
+						title: "【演示快照】日本众筹与亚马逊广告法内部核对清单（节选）",
+						content: [
+							"1. 严禁在无第三方调查报告的情况下使用「顧客満足度 No.1」「業界最小」等最高级宣称；若引用须同时注明调查机构、日期与样本量。",
+							"2. 非医疗器械硬件严禁使用「不眠症改善」「睡眠時無呼吸ケア」等医疗功效表达，并须在首屏和包装显眼处标注「本製品は医療機器ではありません」。",
+							"3. 首次发售众筹页禁止虚构「通常価格」划线价，统一按平台规则使用「一般販売予定価格」。",
+						],
+					},
+				]
+			: [
+					{
+						recallContentId: "demo-kb-global-1",
+						knowledgeBaseId: "demo-brand-playbook",
+						title: "【演示快照】品牌出海宣发内部红线手册（节选）",
+						content: [
+							"1. 美区广告禁用无公开测试依据的「100% accurate / Never fails」及 AI 编造推荐语（须保留真实客户书面授权）。",
+							"2. 韩区主视觉一律排查拇指食指捏合手势，落地页须提供韩文隐私政策并标注数据驻留地与 AI 生成标识。",
+							"3. 配置 ZHIHU_ACCESS_SECRET 后将调用 POST /api/v1/knowledge/search 实时检索你的私有知乎知识库。",
+						],
+					},
+				],
 	};
 }

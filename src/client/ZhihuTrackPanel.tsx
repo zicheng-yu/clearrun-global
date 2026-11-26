@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TARGET_MARKET_LABEL, isCoreMarket, type Industry, type TargetMarket } from "../shared/knowledge.ts";
-import type { ZhidaModel, ZhihuContentItem, ZhihuEvidenceResponse } from "../shared/zhihu.ts";
-import { fetchZhihuEvidence, streamZhihuAudit } from "./api.ts";
+import type {
+	ZhidaModel,
+	ZhihuContentItem,
+	ZhihuEvidenceResponse,
+	ZhihuKnowledgeBasesResponse,
+	ZhihuKnowledgeSearchResponse,
+} from "../shared/zhihu.ts";
+import { fetchZhihuEvidence, fetchZhihuKnowledgeBases, searchZhihuKnowledge, streamZhihuAudit } from "./api.ts";
 import { Icon } from "./Icon.tsx";
 
 interface Props {
@@ -12,6 +18,8 @@ interface Props {
 	page?: string;
 	signals: string[];
 	l1RuleIds: string[];
+	onEvidenceLoaded?: (evidence?: ZhihuEvidenceResponse) => void;
+	onAuditUpdated?: (audit?: { answer: string; source?: "live" | "snapshot"; model?: string }) => void;
 }
 
 const SOURCE_BADGE: Record<ZhihuEvidenceResponse["source"], { label: string; detail: string }> = {
@@ -121,7 +129,7 @@ function EvidenceCard({ item }: { item: ZhihuContentItem }) {
 	);
 }
 
-export function ZhihuTrackPanel({ market, industry, title, copy, page, signals, l1RuleIds }: Props) {
+export function ZhihuTrackPanel({ market, industry, title, copy, page, signals, l1RuleIds, onEvidenceLoaded, onAuditUpdated }: Props) {
 	const [evidence, setEvidence] = useState<ZhihuEvidenceResponse>();
 	const [evidenceLoading, setEvidenceLoading] = useState(false);
 	const [model, setModel] = useState<ZhidaModel>("zhida-thinking-1p5");
@@ -131,6 +139,12 @@ export function ZhihuTrackPanel({ market, industry, title, copy, page, signals, 
 	const [answer, setAnswer] = useState("");
 	const [auditError, setAuditError] = useState("");
 	const [followUp, setFollowUp] = useState("");
+	const [kbBases, setKbBases] = useState<ZhihuKnowledgeBasesResponse>();
+	const [kbSelectedId, setKbSelectedId] = useState("");
+	const [kbQuery, setKbQuery] = useState("");
+	const [kbBusy, setKbBusy] = useState(false);
+	const [kbError, setKbError] = useState("");
+	const [kbResult, setKbResult] = useState<ZhihuKnowledgeSearchResponse>();
 	const auditAbort = useRef<AbortController | undefined>(undefined);
 
 	const signalsKey = [...signals].sort().join(",");
@@ -141,10 +155,16 @@ export function ZhihuTrackPanel({ market, industry, title, copy, page, signals, 
 		setEvidenceLoading(true);
 		fetchZhihuEvidence({ market, signals: signalsKey ? signalsKey.split(",") : [] }, controller.signal)
 			.then((data) => {
-				if (!controller.signal.aborted) setEvidence(data);
+				if (!controller.signal.aborted) {
+					setEvidence(data);
+					onEvidenceLoaded?.(data);
+				}
 			})
 			.catch(() => {
-				if (!controller.signal.aborted) setEvidence(undefined);
+				if (!controller.signal.aborted) {
+					setEvidence(undefined);
+					onEvidenceLoaded?.(undefined);
+				}
 			})
 			.finally(() => {
 				if (!controller.signal.aborted) setEvidenceLoading(false);
@@ -161,7 +181,44 @@ export function ZhihuTrackPanel({ market, industry, title, copy, page, signals, 
 		setAnswer("");
 		setAuditError("");
 		setFollowUp("");
+		setKbResult(undefined);
+		setKbError("");
+		onAuditUpdated?.(undefined);
 	}, [market, title, copy]);
+
+	useEffect(() => {
+		if (!answer) return;
+		onAuditUpdated?.({ answer, source: auditMeta?.source, model: auditMeta?.model });
+	}, [answer, auditMeta]);
+
+	const loadKnowledgeBases = async () => {
+		if (kbBases) return;
+		const data = await fetchZhihuKnowledgeBases().catch(() => undefined);
+		if (data) {
+			setKbBases(data);
+			const def = data.items.find((b) => b.isDefault) ?? data.items[0];
+			if (def) setKbSelectedId(def.knowledgeBaseId);
+		}
+	};
+
+	const runKnowledgeSearch = async () => {
+		if (kbBusy) return;
+		const q = kbQuery.trim() || `${TARGET_MARKET_LABEL[market]} ${title} 合规规范`.slice(0, 120);
+		setKbBusy(true);
+		setKbError("");
+		try {
+			const res = await searchZhihuKnowledge({
+				query: q,
+				...(kbSelectedId && /^\d+$/.test(kbSelectedId) ? { knowledgeBaseIds: [kbSelectedId] } : { recallScopes: ["personal"] }),
+				limit: 5,
+			});
+			setKbResult(res);
+		} catch (e: unknown) {
+			setKbError(e instanceof Error ? e.message : "知识库检索失败，请稍后重试。");
+		} finally {
+			setKbBusy(false);
+		}
+	};
 
 	const runAudit = async (followUpText?: string) => {
 		auditAbort.current?.abort();
@@ -336,6 +393,89 @@ export function ZhihuTrackPanel({ market, industry, title, copy, page, signals, 
 					</p>
 				)}
 			</div>
+
+			<details
+				className="kb-drawer"
+				onToggle={(e) => {
+					if ((e.currentTarget as HTMLDetailsElement).open) void loadKnowledgeBases();
+				}}
+			>
+				<summary>
+					<span>扩展能力 · 检索团队私有知乎知识库（RAG）</span>
+					<small>接入 POST /api/v1/knowledge/search，核对品牌内部出海规范</small>
+				</summary>
+				<div className="kb-drawer-body">
+					<form
+						className="kb-search-bar"
+						onSubmit={(e) => {
+							e.preventDefault();
+							void runKnowledgeSearch();
+						}}
+					>
+						{kbBases && kbBases.items.length > 0 && (
+							<select
+								aria-label="选择知乎知识库"
+								value={kbSelectedId}
+								onChange={(e) => setKbSelectedId(e.target.value)}
+							>
+								{kbBases.items.map((base) => (
+									<option key={base.knowledgeBaseId} value={base.knowledgeBaseId}>
+										{base.name}（{base.contentCount} 篇）
+									</option>
+								))}
+							</select>
+						)}
+						<input
+							type="text"
+							value={kbQuery}
+							onChange={(e) => setKbQuery(e.target.value)}
+							placeholder={`输入品牌规范检索词（默认：${TARGET_MARKET_LABEL[market]} ${title.slice(0, 14)} 合规规范）`}
+							maxLength={200}
+						/>
+						<button type="submit" className="button" disabled={kbBusy}>
+							{kbBusy ? "检索中…" : "检索私有知识库"}
+						</button>
+					</form>
+					{kbError && (
+						<p className="error-text" role="alert">
+							{kbError}
+						</p>
+					)}
+					{kbResult && (
+						<div className="kb-results" role="region" aria-label="知乎知识库检索命中">
+							<div className="kb-results-head">
+								<span className={"zhihu-badge " + (kbResult.source === "live" ? "live" : "snapshot")}>
+									{kbResult.source === "live" ? "知乎知识库实时召回" : "知识库离线演示快照"}
+								</span>
+								<span className="mono">检索词：{kbResult.query}</span>
+							</div>
+							{kbResult.items.length === 0 ? (
+								<p className="muted">当前知识库未召回匹配片段。</p>
+							) : (
+								<ul className="kb-hit-list">
+									{kbResult.items.map((hit) => (
+										<li key={hit.recallContentId + "-" + hit.title}>
+											<strong>
+												{hit.originUrl ? (
+													<a href={hit.originUrl} target="_blank" rel="noreferrer">
+														{hit.title}
+														<Icon name="external" size={12} />
+													</a>
+												) : (
+													hit.title
+												)}
+											</strong>
+											{hit.content.map((chunk, i) => (
+												<p key={i}>{chunk}</p>
+											))}
+										</li>
+									))}
+								</ul>
+							)}
+						</div>
+					)}
+				</div>
+			</details>
 		</section>
 	);
 }

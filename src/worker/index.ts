@@ -3,18 +3,48 @@ import { LaunchInputError, normalizeLaunchRequest, planLaunch } from "../engine/
 import type { Health, ScanResponse } from "../shared/api.ts";
 import { isoDay } from "../shared/dates.ts";
 import { findDemoCase } from "../shared/demo.ts";
+import type { HistoryListResponse, ScanHistoryItem, ScanHistorySummary } from "../shared/history.ts";
 import { INDUSTRY_LABEL, knowledge, TARGET_MARKETS, TARGET_MARKET_LABEL, type Industry, type TargetMarket } from "../shared/knowledge.ts";
 import type { RewriteRequest } from "../shared/rewrite.ts";
 import { demoScanSource, modelAnswerMeta } from "../shared/scan-source.ts";
-import { buildEvidenceQueries, snapshotAuditParts, snapshotEvidence, snapshotRadar } from "../shared/zhihu-snapshots.ts";
-import type { ZhidaModel, ZhihuAuditRequest, ZhihuEvidenceResponse, ZhihuHotItem, ZhihuQuotaItem, ZhihuRadarResponse } from "../shared/zhihu.ts";
+import {
+	buildEvidenceQueries,
+	snapshotAuditParts,
+	snapshotEvidence,
+	snapshotKnowledgeBases,
+	snapshotKnowledgeSearch,
+	snapshotRadar,
+} from "../shared/zhihu-snapshots.ts";
+import type {
+	ZhidaModel,
+	ZhihuAuditRequest,
+	ZhihuEvidenceResponse,
+	ZhihuHotItem,
+	ZhihuKnowledgeBasesResponse,
+	ZhihuKnowledgeRecallScope,
+	ZhihuKnowledgeSearchRequest,
+	ZhihuKnowledgeSearchResponse,
+	ZhihuQuotaItem,
+	ZhihuRadarResponse,
+} from "../shared/zhihu.ts";
 import { fetchLandingPage, FetchUrlError } from "./fetch-url.ts";
 import { BudgetExhaustedError, DEFAULT_MODEL, LlmError, type LlmConfig } from "./openrouter.ts";
 import { checkAssets, perceive, PerceiveInputError } from "./perceive.ts";
 import { generateRewrite } from "./rewrite.ts";
-import { getCachedJson, llmSpend, setCachedJson } from "./store.ts";
-import { createZhihuOAuthRoutes, oauthConfigFor } from "./zhihu-oauth.ts";
-import { globalSearch, hotList, queryQuota, zhidaStream, ZhihuApiError, zhihuSearch, type FetchLike, type ZhidaMessage } from "./zhihu.ts";
+import { deleteScanHistory, getCachedJson, listScanHistory, llmSpend, saveScanHistory, setCachedJson } from "./store.ts";
+import { createZhihuOAuthRoutes, oauthConfigFor, resolveOAuthSession } from "./zhihu-oauth.ts";
+import {
+	globalSearch,
+	hotList,
+	listKnowledgeBases,
+	queryQuota,
+	searchKnowledgeBase,
+	zhidaStream,
+	ZhihuApiError,
+	zhihuSearch,
+	type FetchLike,
+	type ZhidaMessage,
+} from "./zhihu.ts";
 
 type AppContext = Context<{ Bindings: Env }>;
 
@@ -166,7 +196,9 @@ export function createApi(fetcher: FetchLike = fetch) {
 				quotas = (await getCachedJson<ZhihuQuotaItem[]>(c.env.DB, cacheKey))?.data;
 			}
 			if (!quotas) {
-				quotas = await queryQuota(zhihuSecret, ["zhihu_search", "global_search", "hot_list", "zhida_openai"], fetcher).catch(() => undefined);
+				quotas = await queryQuota(zhihuSecret, ["zhihu_search", "global_search", "hot_list", "zhida_openai", "knowledge"], fetcher).catch(
+					() => undefined,
+				);
 				if (quotas && c.env.DB) {
 					await setCachedJson(c.env.DB, cacheKey, "quota", quotas, QUOTA_TTL_SEC).catch(() => undefined);
 				}
@@ -449,6 +481,144 @@ export function createApi(fetcher: FetchLike = fetch) {
 			}
 			throw error;
 		}
+	});
+
+	/**
+	 * Optional bonus: List brand private/subscribed Zhihu Knowledge Bases (`GET /api/v1/knowledge/bases`).
+	 */
+	app.get("/zhihu/knowledge/bases", async (c) => {
+		const rawScope = c.req.query("scope");
+		const scope: "all" | "created" | "subscribed" = rawScope === "created" || rawScope === "subscribed" ? rawScope : "all";
+		const secret = zhihuSecretFor(c.env);
+		if (!secret) {
+			return c.json(snapshotKnowledgeBases("unconfigured"), 200, { "Cache-Control": "no-store" });
+		}
+		try {
+			const items = await listKnowledgeBases(secret, scope, fetcher);
+			const body: ZhihuKnowledgeBasesResponse = { source: "live", items };
+			return c.json(body, 200, { "Cache-Control": "no-store" });
+		} catch (error) {
+			const reason = error instanceof ZhihuApiError && error.isRateLimited ? "rate_limited" : "upstream_error";
+			log("zhihu knowledge bases fallback", { reason, code: error instanceof ZhihuApiError ? error.code : undefined });
+			return c.json(snapshotKnowledgeBases(reason), 200, { "Cache-Control": "no-store" });
+		}
+	});
+
+	/**
+	 * Optional bonus: Search private brand overseas playbook in Zhihu Knowledge Base (`POST /api/v1/knowledge/search`).
+	 */
+	app.post("/zhihu/knowledge/search", async (c) => {
+		const raw = await c.req.json<Partial<ZhihuKnowledgeSearchRequest>>().catch(() => undefined);
+		const query = typeof raw?.query === "string" ? raw.query.trim().slice(0, 200) : "";
+		if (!query) {
+			return c.json({ error: "bad_request", message: "请提供知识库检索关键词（query）。" }, 400);
+		}
+		const secret = zhihuSecretFor(c.env);
+		if (!secret) {
+			return c.json(snapshotKnowledgeSearch(query, "unconfigured"), 200, { "Cache-Control": "no-store" });
+		}
+		if (await rateLimited(c)) {
+			return c.json({ error: "rate_limited", message: "知识库检索过于频繁，请稍后再试。" }, 429);
+		}
+		const knowledgeBaseIds = Array.isArray(raw?.knowledgeBaseIds)
+			? raw.knowledgeBaseIds.filter((v): v is string => typeof v === "string" && /^\d+$/.test(v.trim())).slice(0, 5)
+			: undefined;
+		const validScopes = new Set<ZhihuKnowledgeRecallScope>(["personal", "subscription", "public"]);
+		const recallScopes = Array.isArray(raw?.recallScopes)
+			? raw.recallScopes.filter((v): v is ZhihuKnowledgeRecallScope => typeof v === "string" && validScopes.has(v as ZhihuKnowledgeRecallScope))
+			: undefined;
+		const limit = typeof raw?.limit === "number" && Number.isFinite(raw.limit) ? Math.max(1, Math.min(10, Math.round(raw.limit))) : 5;
+		try {
+			const items = await searchKnowledgeBase(
+				secret,
+				{
+					query,
+					...(knowledgeBaseIds?.length ? { knowledgeBaseIds } : {}),
+					...(recallScopes?.length ? { recallScopes } : !knowledgeBaseIds?.length ? { recallScopes: ["personal"] } : {}),
+					limit,
+				},
+				fetcher,
+			);
+			const body: ZhihuKnowledgeSearchResponse = { source: "live", query, items };
+			return c.json(body, 200, { "Cache-Control": "no-store" });
+		} catch (error) {
+			const reason = error instanceof ZhihuApiError && error.isRateLimited ? "rate_limited" : "upstream_error";
+			log("zhihu knowledge search fallback", { reason, code: error instanceof ZhihuApiError ? error.code : undefined });
+			return c.json(snapshotKnowledgeSearch(query, reason), 200, { "Cache-Control": "no-store" });
+		}
+	});
+
+	/**
+	 * Cloud precheck history scoped to the authenticated Zhihu OAuth user (zero login wall: GET returns empty local mode if anonymous).
+	 */
+	app.get("/history", async (c) => {
+		const session = await resolveOAuthSession(c);
+		if (!session || !c.env.DB) {
+			const body: HistoryListResponse = { storage: "local", authenticated: false, items: [] };
+			return c.json(body, 200, { "Cache-Control": "no-store" });
+		}
+		const rows = await listScanHistory(c.env.DB, session.zhihuUid, 20);
+		const items: ScanHistoryItem[] = [];
+		for (const row of rows) {
+			const market = parseTargetMarket(row.market);
+			if (!market) continue;
+			try {
+				const summary = JSON.parse(row.summaryJson) as ScanHistorySummary;
+				items.push({ id: row.id, title: row.title, market, summary, createdAt: row.createdAt });
+			} catch {
+				// Skip malformed legacy records cleanly
+			}
+		}
+		const body: HistoryListResponse = { storage: "cloud", authenticated: true, items };
+		return c.json(body, 200, { "Cache-Control": "no-store" });
+	});
+
+	app.post("/history", async (c) => {
+		const session = await resolveOAuthSession(c);
+		if (!session || !c.env.DB) {
+			return c.json({ error: "unauthorized", message: "请先通过知乎 OAuth 登录以启用云端历史记录同步。" }, 401);
+		}
+		const raw = await c.req.json<{ title?: unknown; market?: unknown; summary?: unknown }>().catch(() => undefined);
+		const market = parseTargetMarket(typeof raw?.market === "string" ? raw.market : undefined);
+		const title = typeof raw?.title === "string" ? raw.title.trim().slice(0, 120) : "";
+		if (!raw || !market || !title || !raw.summary || typeof raw.summary !== "object") {
+			return c.json({ error: "bad_request", message: "Expected title, market (KR|US|SG|JP), and summary object" }, 400);
+		}
+		const s = raw.summary as Partial<ScanHistorySummary>;
+		const summary: ScanHistorySummary = {
+			market,
+			...(s.industry && s.industry in INDUSTRY_LABEL ? { industry: s.industry } : {}),
+			...(typeof s.score === "number" && Number.isFinite(s.score) ? { score: Math.max(0, Math.min(100, Math.round(s.score))) } : {}),
+			findingsCount: typeof s.findingsCount === "number" && Number.isFinite(s.findingsCount) ? Math.max(0, Math.round(s.findingsCount)) : 0,
+			ruleIds: Array.isArray(s.ruleIds) ? s.ruleIds.filter((v): v is string => typeof v === "string").slice(0, 20) : [],
+			...(typeof s.source === "string" ? { source: s.source } : {}),
+			...(typeof s.demoId === "string" ? { demoId: s.demoId.slice(0, 40) } : {}),
+			...(typeof s.copySnippet === "string" ? { copySnippet: s.copySnippet.slice(0, 400) } : {}),
+			...(typeof s.pageSnippet === "string" ? { pageSnippet: s.pageSnippet.slice(0, 400) } : {}),
+		};
+		const id = crypto.randomUUID();
+		const createdAt = Math.floor(Date.now() / 1000);
+		await saveScanHistory(c.env.DB, {
+			id,
+			zhihuUid: session.zhihuUid,
+			title,
+			market,
+			summaryJson: JSON.stringify(summary),
+			createdAt,
+		});
+		const item: ScanHistoryItem = { id, title, market, summary, createdAt };
+		return c.json(item, 201, { "Cache-Control": "no-store" });
+	});
+
+	app.delete("/history/:id", async (c) => {
+		const session = await resolveOAuthSession(c);
+		if (!session || !c.env.DB) {
+			return c.json({ error: "unauthorized", message: "请先登录知乎账号。" }, 401);
+		}
+		const id = c.req.param("id").trim();
+		if (!id) return c.json({ error: "bad_request", message: "Missing history id" }, 400);
+		await deleteScanHistory(c.env.DB, id, session.zhihuUid);
+		return c.json({ ok: true }, 200, { "Cache-Control": "no-store" });
 	});
 
 	/** Zhihu Hackathon S3 OAuth login skeleton (`/api/auth/zhihu/*`). Zero login wall. */

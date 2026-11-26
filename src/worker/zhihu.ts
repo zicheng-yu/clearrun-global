@@ -5,7 +5,15 @@
  *   - Never logs or leaks the Access Secret in errors or payloads.
  *   - Never auto-retries stateful/costly Zhida POST calls.
  */
-import type { ZhidaModel, ZhihuContentItem, ZhihuHotItem, ZhihuQuotaItem } from "../shared/zhihu.ts";
+import type {
+	ZhidaModel,
+	ZhihuContentItem,
+	ZhihuHotItem,
+	ZhihuKnowledgeBase,
+	ZhihuKnowledgeHit,
+	ZhihuKnowledgeSearchRequest,
+	ZhihuQuotaItem,
+} from "../shared/zhihu.ts";
 
 export const ZHIHU_OPEN_BASE = "https://developer.zhihu.com";
 
@@ -235,4 +243,108 @@ export async function zhidaComplete(
 		...(message.reasoning_content ? { reasoning: message.reasoning_content } : {}),
 		model: data?.model || request.model,
 	};
+}
+
+/**
+ * GET /api/v1/knowledge/bases?Scope=all|created|subscribed
+ * Preserves KnowledgeBaseID as a decimal string per official Zhihu Knowledge API contract.
+ */
+export async function listKnowledgeBases(
+	secret: string,
+	scope: "all" | "created" | "subscribed" = "all",
+	fetcher: FetchLike = fetch,
+	nowSec?: number,
+): Promise<ZhihuKnowledgeBase[]> {
+	const params = new URLSearchParams({ Scope: scope });
+	const data = await getEnvelope<{
+		Items?: Array<{
+			KnowledgeBaseID?: string | number;
+			Name?: string;
+			Relation?: string;
+			IsDefault?: boolean;
+			Visibility?: string;
+			ContentCount?: number;
+			UpdatedAt?: string;
+			Description?: string;
+		}>;
+	}>("/api/v1/knowledge/bases", params, secret, fetcher, nowSec);
+	const items = Array.isArray(data?.Items) ? data.Items : [];
+	return items
+		.map((item) => ({
+			knowledgeBaseId: String(item.KnowledgeBaseID ?? ""),
+			name: String(item.Name ?? "未命名知识库"),
+			relation: String(item.Relation ?? "created"),
+			isDefault: Boolean(item.IsDefault),
+			visibility: String(item.Visibility ?? "private"),
+			contentCount: Number(item.ContentCount ?? 0),
+			...(item.UpdatedAt ? { updatedAt: String(item.UpdatedAt) } : {}),
+			...(item.Description ? { description: String(item.Description) } : {}),
+		}))
+		.filter((item) => Boolean(item.knowledgeBaseId));
+}
+
+/**
+ * POST /api/v1/knowledge/search
+ * Sends KnowledgeBaseIDs (decimal strings) and/or RecallScopes (`personal` | `subscription` | `public`),
+ * preserving ordered `Content` chunk arrays (`string[]`) without lossy concatenation.
+ */
+export async function searchKnowledgeBase(
+	secret: string,
+	request: ZhihuKnowledgeSearchRequest,
+	fetcher: FetchLike = fetch,
+	nowSec?: number,
+): Promise<ZhihuKnowledgeHit[]> {
+	const limit = Math.max(1, Math.min(10, request.limit ?? 5));
+	const body: Record<string, unknown> = {
+		Query: request.query.trim().slice(0, 200),
+		Limit: limit,
+	};
+	if (request.knowledgeBaseIds?.length) body.KnowledgeBaseIDs = request.knowledgeBaseIds;
+	if (request.recallScopes?.length) body.RecallScopes = request.recallScopes;
+	if (!body.KnowledgeBaseIDs && !body.RecallScopes) body.RecallScopes = ["personal"];
+
+	const response = await fetcher(`${ZHIHU_OPEN_BASE}/api/v1/knowledge/search`, {
+		method: "POST",
+		headers: authHeaders(secret, nowSec),
+		body: JSON.stringify(body),
+	});
+	const envelope = (await response.json().catch(() => undefined)) as
+		| ZhihuEnvelope<{
+				Items?: Array<{
+					RecallContentID?: string | number;
+					KnowledgeBaseID?: string | number;
+					Title?: string;
+					Content?: unknown;
+					OriginUrl?: string;
+				}>;
+		  }>
+		| undefined;
+	if (!response.ok) {
+		throw new ZhihuApiError(response.status, envelope?.Message || `Zhihu Knowledge HTTP ${response.status}`, envelope?.Code);
+	}
+	if (!envelope || typeof envelope.Code !== "number") {
+		throw new ZhihuApiError(502, "Unexpected Zhihu Knowledge response format");
+	}
+	if (envelope.Code !== 0) {
+		throw new ZhihuApiError(
+			envelope.Code === 30001 ? 429 : envelope.Code === 20001 ? 401 : envelope.Code === 40004 ? 404 : 502,
+			envelope.Message || `Zhihu Knowledge API error ${envelope.Code}`,
+			envelope.Code,
+		);
+	}
+	const rawItems = Array.isArray(envelope.Data?.Items) ? envelope.Data.Items : [];
+	return rawItems.map((item) => {
+		const chunks = Array.isArray(item.Content)
+			? item.Content.filter((c): c is string => typeof c === "string" && Boolean(c.trim())).map((c) => stripHighlightTags(c))
+			: typeof item.Content === "string" && item.Content.trim()
+				? [stripHighlightTags(item.Content)]
+				: [];
+		return {
+			recallContentId: String(item.RecallContentID ?? ""),
+			...(item.KnowledgeBaseID ? { knowledgeBaseId: String(item.KnowledgeBaseID) } : {}),
+			title: stripHighlightTags(item.Title) || "知识库命中片段",
+			content: chunks,
+			...(item.OriginUrl ? { originUrl: String(item.OriginUrl) } : {}),
+		};
+	});
 }

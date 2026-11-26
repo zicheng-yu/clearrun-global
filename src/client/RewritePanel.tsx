@@ -20,6 +20,7 @@ interface RewritePanelProps {
 	adopting?: boolean;
 	adoptedMessage?: string;
 	onAdopt: (rewrite: RewriteResponse) => void;
+	onRewriteGenerated?: (rewrite?: RewriteResponse) => void;
 }
 
 export function RewritePanel({
@@ -32,6 +33,7 @@ export function RewritePanel({
 	adopting,
 	adoptedMessage,
 	onAdopt,
+	onRewriteGenerated,
 }: RewritePanelProps) {
 	const [instruction, setInstruction] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -44,6 +46,7 @@ export function RewritePanel({
 	useEffect(() => {
 		controllerRef.current?.abort();
 		setResult(undefined);
+		onRewriteGenerated?.(undefined);
 		setError("");
 		setBusy(false);
 	}, [contextKey]);
@@ -73,7 +76,10 @@ export function RewritePanel({
 				},
 				controller.signal,
 			);
-			if (!controller.signal.aborted) setResult(res);
+			if (!controller.signal.aborted) {
+				setResult(res);
+				onRewriteGenerated?.(res);
+			}
 		} catch (err) {
 			if (!controller.signal.aborted) {
 				setError(err instanceof Error ? err.message : "生成合规改写失败，请重试。");
