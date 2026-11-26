@@ -48,8 +48,8 @@ import {
 
 type AppContext = Context<{ Bindings: Env }>;
 
-const EVIDENCE_TTL_SEC = 6 * 3600;
-const RADAR_TTL_SEC = 30 * 60;
+const EVIDENCE_TTL_SEC = 24 * 3600;
+const RADAR_TTL_SEC = 12 * 3600;
 const QUOTA_TTL_SEC = 5 * 60;
 const RADAR_KEYWORDS = /(出海|跨境|AI|大模型|智能|硬件|消费电子|科技|苹果|日本|韩国|美国|新加坡|关税|营销|品牌|监管|FTC|众筹)/i;
 

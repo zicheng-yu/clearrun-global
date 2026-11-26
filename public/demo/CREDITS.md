@@ -10,5 +10,6 @@
 | `us-laptop.jpg` | `us-copy` 改稿首屏 | [HP ProBook 6450b](https://commons.wikimedia.org/wiki/File:HP-probook-6450b-01.jpg)，作者 Rakoon | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `sg-bak-kut-teh.jpg` | `sg-frame` 原版 | [Bak kut teh zz.jpg](https://commons.wikimedia.org/wiki/File:Bak_kut_teh_zz.jpg)，作者 Chensiyuan | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `sg-kaya-toast.jpg` | `sg-frame` 修订版 | [Kaya toast dip into soft boiled egg](https://commons.wikimedia.org/wiki/File:Kaya_toast_dip_into_soft_boiled_egg.jpg)，作者 Pinklily08 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `jp-lumaring.jpg` | `jp-hardware` 产品首图 | 本项目为虚构深圳智能穿戴产品 LumaRing 生成的示意棚拍图（无真实品牌、无人物肖像） | 演示自制素材 |
 
-后四张从 Wikimedia 原图等比缩小，最长边不超过 1600 像素。美国和新加坡的照片都不是 Mira 的实拍。新加坡这两张没有一人分饰多个族群，也没有加深肤色，所以预检不会把那两条信号标在画面上。
+后四张从 Wikimedia 原图等比缩小，最长边不超过 1600 像素。美国、新加坡与日本案例素材均标注了虚构或非实拍边界；新加坡这两张没有一人分饰多个族群，也没有加深肤色，所以预检不会把那两条信号标在画面上。

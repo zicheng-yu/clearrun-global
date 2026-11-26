@@ -52,10 +52,10 @@ const INDUSTRY_TEMPLATES: Record<Industry, { headline: string; summary: string; 
 export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 	const [industryTab, setIndustryTab] = useState<IndustryTab>("all");
 	const archNodes = [
-		["多模态素材 / URL", "海报 · 关键帧 · 文案 · 落地页抓取"],
-		["轨道 1 · 受控感知与确定性规则库", `${SIGNAL_IDS.length} 类词表 · ${knowledge.rules.length} 条已核实规则 · 0 幻觉拦截`],
-		["轨道 2/3 · 知乎三轨与改写闭环", "知乎实测 × 直答二审 × Diff 自动复检"],
-		["0ms 档期压力引擎", `${knowledge.calendar.length} 个三国节点 · 知乎热榜雷达与错峰`],
+		["多模态素材 / URL", "海报 · 关键帧 · 文案 · 网页抓取"],
+		["轨道 1 · 受控感知与确定性规则库", `${SIGNAL_IDS.length} 类词表 · ${knowledge.rules.length} 条硬规则 · 0 幻觉`],
+		["轨道 2/3 · 知乎三轨与改写闭环", "知乎实测 × 直答二审 × Diff 复检"],
+		["0ms 档期压力引擎", `${knowledge.calendar.length} 个三国节点 · 知乎热榜雷达`],
 	] as const;
 	const cases: Array<{
 		id: string;
@@ -83,6 +83,7 @@ export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 			industries: ["hardware", "ecommerce"],
 			name: "日本",
 			tag: "知乎长尾二审",
+			thumb: "/demo/jp-lumaring.jpg",
 			text: "深圳智能硬件出海日本：L1 静态规则未覆盖，拉起知乎实测与直答揪出《景品表示法》《薬機法》三大红线",
 			open: () => onCase("jp-hardware", "JP"),
 		},
@@ -121,11 +122,10 @@ export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 
 	return (
 		<div className="workspace-page overview">
-			<header>
-				<p className="context-line">Landfall · 知乎黑客松 S3</p>
+			<header className="overview-header">
 				<h1>出海宣发预检</h1>
 				<p className="lead">
-					确定性规则守底线，知乎实测看语境，直答 Agent 补盲区：上线前确认宣传物料在目标市场能不能用，一键生成 Diff 改写并复检，再找一个不撞档的发布周。
+					确定性规则守底线，知乎实测看语境，直答 Agent 补盲区：上线前确认物料在目标市场能不能用，生成逐行 Diff 改写并复检，再找一个不撞档的发布周。
 				</p>
 			</header>
 			<ol className="arch-strip" aria-label="核心工作原理">

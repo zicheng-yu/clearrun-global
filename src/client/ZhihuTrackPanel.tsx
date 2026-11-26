@@ -24,7 +24,7 @@ interface Props {
 
 const SOURCE_BADGE: Record<ZhihuEvidenceResponse["source"], { label: string; detail: string }> = {
 	live: { label: "知乎实时检索", detail: "已实时调用知乎搜索与全网实时库" },
-	cache: { label: "知乎缓存命中", detail: "命中 D1 近期知乎检索缓存（6 小时 TTL）" },
+	cache: { label: "知乎缓存命中", detail: "命中 D1 近期知乎检索缓存（24 小时 TTL）" },
 	snapshot: { label: "离线演示快照", detail: "未配置 ZHIHU_ACCESS_SECRET 或上游降级；配置密钥后自动切知乎实时检索" },
 };
 
@@ -271,12 +271,7 @@ export function ZhihuTrackPanel({ market, industry, title, copy, page, signals, 
 	return (
 		<section className="zhihu-track" aria-label="知乎三轨实测与长尾二审">
 			<div className="zhihu-track-head">
-				<div>
-					<p className="minor-label">轨道 2 & 3 · 知乎开放平台实时证据与长尾兜底</p>
-					<h2>
-						{TARGET_MARKET_LABEL[market]}市场 · 知乎社区实测与直答二审
-					</h2>
-				</div>
+				<h2>{TARGET_MARKET_LABEL[market]}市场 · 知乎社区实测与直答二审</h2>
 				{badge && (
 					<span className={"zhihu-source-pill " + evidence?.source} title={badge.detail}>
 						{badge.label}

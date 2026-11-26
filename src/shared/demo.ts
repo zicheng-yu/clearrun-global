@@ -230,6 +230,13 @@ export const LONGTAIL_DEMO_CASES: DemoCase<LongTailMarket>[] = [
 						"顧客満足度 No.1！通常価格 ¥29,800 → 今だけ ¥9,800。\n着けるだけで不眠症を改善し、睡眠時無呼吸も自動ケア。\n（中译：顾客满意度 No.1！原价 ¥29,800 → 限时 ¥9,800。戴上即可改善失眠症，自动护理睡眠呼吸暂停。）",
 				},
 				{
+					id: "hero",
+					kind: "image",
+					label: "众筹产品首图",
+					content: "/demo/jp-lumaring.jpg",
+					note: "AI 生成的虚构产品示意视觉（LumaRing 智能戒指），仅用于演示日本众筹详情页合规二审。",
+				},
+				{
 					id: "page",
 					kind: "page",
 					label: "落地页与资质备注",
@@ -247,6 +254,13 @@ export const LONGTAIL_DEMO_CASES: DemoCase<LongTailMarket>[] = [
 					label: "日本站详情页主文案",
 					content:
 						"毎日の睡眠リズムを軽やかに見える化するスマートリング（重さ 3.2g・最大 7 日間駆動）。\n早割価格 ¥9,800（一般販売予定価格 ¥19,800・Makuake 規定に基づき表示）。\n※本製品は医療機器ではありません。疾病の診断・治療・予防を目的としたものではありません。",
+				},
+				{
+					id: "hero",
+					kind: "image",
+					label: "众筹产品首图",
+					content: "/demo/jp-lumaring.jpg",
+					note: "AI 生成的虚构产品示意视觉（LumaRing 智能戒指），画面本身无违规手势或夸张医疗图形。",
 				},
 				{
 					id: "page",
