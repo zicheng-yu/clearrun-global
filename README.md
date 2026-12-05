@@ -3,6 +3,7 @@
 **出海宣发三轨体检与错峰排期工作台（知乎黑客松 S3 · 湾区共创季 · AI × 出海）**
 
 - **在线体验**：[https://landfall.zichengyu.com](https://landfall.zichengyu.com)（免登录即可完整体验全部核心流程；支持知乎 OAuth 可选登录同步云端历史）
+- **项目演示视频（3 分 12 秒实操实录）**：[`docs/landfall-demo.mp4`](docs/landfall-demo.mp4)（附字幕 [`docs/landfall-demo.srt`](docs/landfall-demo.srt)）
 - **产品说明计划书**：[`research/04-产品说明计划书-Landfall.md`](research/04-产品说明计划书-Landfall.md)
 - **独立部署手册**：[`deploy/landfall/PUBLISH.md`](deploy/landfall/PUBLISH.md)
 

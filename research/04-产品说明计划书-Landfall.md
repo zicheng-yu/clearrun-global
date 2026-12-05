@@ -4,6 +4,7 @@
 > **作品名称**：Landfall
 > **在线体验地址**：[https://landfall.zichengyu.com](https://landfall.zichengyu.com)（免登录即可完整体验核心流程；已内置知乎 OAuth 可选登录同步云端体检记录）
 > **开源代码仓库**：[https://github.com/zicheng-yu/clearrun-global](https://github.com/zicheng-yu/clearrun-global)
+> **项目演示视频**：[https://github.com/zicheng-yu/clearrun-global/blob/main/docs/landfall-demo.mp4](https://github.com/zicheng-yu/clearrun-global/blob/main/docs/landfall-demo.mp4)（3 分 12 秒全程线上实操实录）
 
 ---
 
