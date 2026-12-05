@@ -96,6 +96,8 @@ function AuditMarkdown({ text }: { text: string }) {
 }
 
 function EvidenceCard({ item }: { item: ZhihuContentItem }) {
+	const [expanded, setExpanded] = useState(false);
+	const isLong = item.excerpt.length > 72 || item.comments.length > 0;
 	return (
 		<article className="evidence-card" data-origin={item.origin}>
 			<div className="evidence-head">
@@ -113,13 +115,18 @@ function EvidenceCard({ item }: { item: ZhihuContentItem }) {
 					item.title
 				)}
 			</h4>
-			<p className="evidence-excerpt">{item.excerpt}</p>
+			<p className={"evidence-excerpt" + (isLong && !expanded ? " clamped" : "")}>{item.excerpt}</p>
 			<div className="evidence-meta">
 				<span>{item.authorName}</span>
 				{item.origin === "zhihu" && item.voteUpCount > 0 && <span>{item.voteUpCount} 赞同</span>}
 				{item.origin === "zhihu" && item.commentCount > 0 && <span>{item.commentCount} 评论</span>}
+				{isLong && (
+					<button type="button" className="fold-toggle" onClick={() => setExpanded((v) => !v)}>
+						{expanded ? "收起" : "展开全文"}
+					</button>
+				)}
 			</div>
-			{item.comments.length > 0 && (
+			{item.comments.length > 0 && expanded && (
 				<p className="evidence-comment">
 					<span>精选评论</span>
 					{item.comments[0]}
@@ -382,10 +389,13 @@ export function ZhihuTrackPanel({ market, industry, title, copy, page, signals, 
 					</div>
 				)}
 				{evidence?.source === "snapshot" && (
-					<p className="scope-note">
-						当前未配置 <code>ZHIHU_ACCESS_SECRET</code>（{evidence.reason === "rate_limited" ? "已触发知乎限流降级" : "离线/快照模式"}
-						），以上知乎条目为演示快照，外部监管链接均为真实官方出处。填入密钥后将实时检索知乎问答与全网实时库。
-					</p>
+					<details className="fold-note">
+						<summary>离线快照说明</summary>
+						<p className="scope-note">
+							当前未配置 <code>ZHIHU_ACCESS_SECRET</code>（{evidence.reason === "rate_limited" ? "已触发知乎限流降级" : "离线/快照模式"}
+							），以上知乎条目为演示快照，外部监管链接均为真实官方出处。填入密钥后将实时检索知乎问答与全网实时库。
+						</p>
+					</details>
 				)}
 			</div>
 

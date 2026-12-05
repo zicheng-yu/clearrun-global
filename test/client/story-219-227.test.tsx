@@ -211,7 +211,7 @@ describe("expo booth principle visibility and shortcuts", () => {
 		fireEvent.click(devBtn);
 		expect(devBtn.getAttribute("aria-pressed")).toBe("true");
 
-		fireEvent.change(screen.getByLabelText("原定上线日期"), { target: { value: "2026-11-23" } });
+		fireEvent.change(screen.getByLabelText("原定上线日期"), { target: { value: "2027-01-18" } });
 		expect(screen.getByText(/排第 \d+ 位/)).toBeTruthy();
 
 		const breakdown = screen.getByText(/算法拆解/).closest("details");

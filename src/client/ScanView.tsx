@@ -306,16 +306,19 @@ export function ScanView({ demo, own, market, mode, onMarketChange, onImport, on
 						)}
 					</p>
 					<h1>{title}</h1>
-					<p className="purpose-line">
-						Landfall 用确定性规则检查韩国、美国、新加坡高频红线，并用知乎实测与直答二审覆盖日本等长尾市场。
-						{activeOwn
-							? "下面是你上传或改写复检后的素材。"
-							: demo.id === "kr-kv"
-								? "这一例是 Apple 官网的 iPhone Air 主视觉，用来检查韩国手势。Mira Agent 仍是另外两个示例里的虚构产品。"
-								: demo.id === "jp-hardware"
-									? "这一例模拟深圳智能硬件上线日本众筹/亚马逊详情页，展示 L1 规则库未覆盖时如何触发知乎三轨长尾二审。"
-									: `${PRODUCT} 是被检查的演示项目，不是这个工具。`}
-					</p>
+					<details className="fold-note">
+						<summary>案例与规则边界说明</summary>
+						<p className="purpose-line">
+							Landfall 用确定性规则检查韩国、美国、新加坡高频红线，并用知乎实测与直答二审覆盖日本等长尾市场。
+							{activeOwn
+								? "下面是你上传或改写复检后的素材。"
+								: demo.id === "kr-kv"
+									? "这一例是 Apple 官网的 iPhone Air 主视觉，用来检查韩国手势。Mira Agent 仍是另外两个示例里的虚构产品。"
+									: demo.id === "jp-hardware"
+										? "这一例模拟深圳智能硬件上线日本众筹/亚马逊详情页，展示 L1 规则库未覆盖时如何触发知乎三轨长尾二审。"
+										: `${PRODUCT} 是被检查的演示项目，不是这个工具。`}
+						</p>
+					</details>
 				</div>
 				<button className="button" onClick={onImport}>
 					新建预检
@@ -367,13 +370,16 @@ export function ScanView({ demo, own, market, mode, onMarketChange, onImport, on
 					<span>交由知乎直答排查</span>
 				</button>
 			</section>
-			<p className="cross-market-note">
-				{!coreMarket
-					? `${TARGET_MARKET_LABEL[market]}不在轨道 1 静态规则覆盖范围内，系统拒绝给出虚高 100 分，已自动切换至下方知乎社区实测与直答长尾二审。`
-					: signals && market !== (activeOwn?.market ?? demo.focus)
-						? `同批信号的跨市场规则评估：下面把当前素材已识别的信号套用到${MARKET_LABEL[coreMarket]}规则，不是对${MARKET_LABEL[coreMarket]}重新做了一次完整感知。`
-						: `前三张卡使用同一批已识别信号分别套用韩国、美国、新加坡的规则；日本卡走轨道 2/3 长尾二审。当前是${activeOwn ? "这次检测选定的市场" : "示例焦点"}${TARGET_MARKET_LABEL[activeOwn?.market ?? demo.focus]}。换市场只换规则，不重新感知。`}
-			</p>
+			<details className="fold-note">
+				<summary>{!coreMarket ? "长尾市场评估说明" : "跨市场规则评估说明"}</summary>
+				<p className="cross-market-note">
+					{!coreMarket
+						? `${TARGET_MARKET_LABEL[market]}不在轨道 1 静态规则覆盖范围内，系统拒绝给出虚高 100 分，已自动切换至下方知乎社区实测与直答长尾二审。`
+						: signals && market !== (activeOwn?.market ?? demo.focus)
+							? `同批信号的跨市场规则评估：下面把当前素材已识别的信号套用到${MARKET_LABEL[coreMarket]}规则，不是对${MARKET_LABEL[coreMarket]}重新做了一次完整感知。`
+							: `前三张卡使用同一批已识别信号分别套用韩国、美国、新加坡的规则；日本卡走轨道 2/3 长尾二审。当前是${activeOwn ? "这次检测选定的市场" : "示例焦点"}${TARGET_MARKET_LABEL[activeOwn?.market ?? demo.focus]}。换市场只换规则，不重新感知。`}
+				</p>
+			</details>
 			<div className="review-toolbar">
 				<div className="review-properties">
 					<MarketSelect value={market} onChange={onMarketChange} />

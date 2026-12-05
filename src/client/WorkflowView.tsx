@@ -124,9 +124,7 @@ export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 		<div className="workspace-page overview">
 			<header className="overview-header">
 				<h1>出海宣发预检</h1>
-				<p className="lead">
-					确定性规则守底线，知乎实测看语境，直答 Agent 补盲区：上线前确认物料在目标市场能不能用，生成逐行 Diff 改写并复检，再找一个不撞档的发布周。
-				</p>
+				<p className="lead">确定性规则守底线，知乎实测看语境，直答补长尾盲区，上线前完成改写复检与错峰排期。</p>
 			</header>
 			<ol className="arch-strip" aria-label="核心工作原理">
 				{archNodes.map(([title, desc]) => (
@@ -219,9 +217,12 @@ export function WorkflowView({ onInput, onCase, onPlan, onSingapore }: Props) {
 					))}
 				</div>
 			</section>
-			<p className="overview-note">
-				轨道 1 收录 {knowledge.rules.length} 条已核实市场规则、{knowledge.cases.length} 个带权威出处案例与 {knowledge.calendar.length} 个日历事件；长尾市场与规则外盲区由知乎开放平台检索与直答二审兜底。韩国示例取自 Apple 官网真实素材，LumaRing 与 Mira Agent 为虚构演示产品。
-			</p>
+			<details className="fold-note overview-fold">
+				<summary>规则覆盖与示例素材说明</summary>
+				<p className="overview-note">
+					轨道 1 收录 {knowledge.rules.length} 条已核实市场规则、{knowledge.cases.length} 个带权威出处案例与 {knowledge.calendar.length} 个日历事件；长尾市场与规则外盲区由知乎开放平台检索与直答二审兜底。韩国示例取自 Apple 官网真实素材，LumaRing 与 Mira Agent 为虚构演示产品。
+				</p>
+			</details>
 		</div>
 	);
 }

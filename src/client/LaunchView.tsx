@@ -872,9 +872,12 @@ export function LaunchView({ handoff, radar, onReturn }: { handoff?: LaunchHando
 					</ul>
 				</section>
 			)}
-			<p className="coverage-note">
-				日历覆盖 {plan.coverage.start} 至 {plan.coverage.end}。覆盖范围内的档期分与模型计算的档期压力指数均为 0–100，压力指数不是真实市场注意力百分比。推荐日不早于最早上线日 {from}。
-			</p>
+			<details className="fold-note">
+				<summary>日历覆盖范围与压力指数口径说明</summary>
+				<p className="coverage-note">
+					日历覆盖 {plan.coverage.start} 至 {plan.coverage.end}。覆盖范围内的档期分与模型计算的档期压力指数均为 0–100，压力指数不是真实市场注意力百分比。推荐日不早于最早上线日 {from}。
+				</p>
+			</details>
 		</div>
 	);
 }

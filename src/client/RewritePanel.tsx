@@ -109,9 +109,7 @@ export function RewritePanel({
 			<div className="rewrite-head">
 				<div>
 					<h2>针对{TARGET_MARKET_LABEL[market]}规则生成合规改写与 Diff</h2>
-					<p className="zhihu-sub">
-						按已命中的法规与风险点做最小必要改写，保留核心卖点并展示逐行 Diff；一键采纳后立即复检验证风险是否消除。
-					</p>
+					<p className="zhihu-sub">按命中条款做最小必要改写，展示逐行 Diff 并支持一键复检。</p>
 				</div>
 				{result && (
 					<span className={"zhihu-badge " + (result.source === "snapshot" ? "snapshot" : "live")}>
